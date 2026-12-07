@@ -1,0 +1,19 @@
+{
+  "name": "campuslife360",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CampusLife 360 - Money smarter. Attendance clearer. Careers stronger.",
+  "scripts": {
+    "dev": "concurrently -n web,ai -c lime,cyan \"pnpm --filter web dev\" \"uv --directory ai-service run uvicorn app.main:app --reload --port 8000\"",
+    "build": "pnpm --filter web build",
+    "lint": "pnpm --filter web lint",
+    "typecheck": "pnpm --filter web typecheck",
+    "test": "pnpm --filter web test",
+    "test:ai": "uv --directory ai-service run pytest",
+    "format": "prettier --write \"web/src/**/*.{ts,tsx,css,json}\" \"*.{json,md,yaml}\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prettier": "^3.5.3"
+  }
+}

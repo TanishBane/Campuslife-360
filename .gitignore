@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+ai-service/.venv/
+__pycache__/
+*.pyc
+
+# Next.js
+web/.next/
+web/out/
+web/public/sw.js
+web/public/sw.js.map
+web/public/swe-worker-*.js
+
+# Local Databases & Env
+.env
+.env*.local
+web/.env*
+ai-service/.env*
+data/
+*.db
+*.db-journal
+*.sqlite
+
+# Testing & Reports
+web/playwright-report/
+web/test-results/
+coverage/
+.pytest_cache/
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log
