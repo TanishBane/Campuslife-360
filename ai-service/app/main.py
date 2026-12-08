@@ -1,7 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.schemas import HealthResponse
+from app.schemas import ExpenseClassifyRequest, ExpenseClassifyResponse, HealthResponse
+from app.services.expense_classifier import classify_expense
 
 app = FastAPI(
     title="CampusLife 360 AI Service",
@@ -27,3 +28,9 @@ def health() -> HealthResponse:
         version="0.1.0",
         cpu_only=True,
     )
+
+
+@app.post("/classify-expense", response_model=ExpenseClassifyResponse)
+def classify_expense_route(payload: ExpenseClassifyRequest) -> ExpenseClassifyResponse:
+    category, method, confidence = classify_expense(payload.merchant, payload.note)
+    return ExpenseClassifyResponse(category=category, method=method, confidence=confidence)
