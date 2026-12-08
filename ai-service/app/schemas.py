@@ -8,6 +8,13 @@ class HealthResponse(BaseModel):
     cpu_only: bool
 
 
+class ReadyResponse(BaseModel):
+    status: str
+    service: str
+    version: str
+    cpu_only: bool
+
+
 class ExpenseClassifyRequest(BaseModel):
     merchant: str
     note: str = ""

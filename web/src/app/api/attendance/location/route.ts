@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   createLocationOrManualSuggestions,
   setLocationConsent,
 } from "@/db/repositories/attendance.repo";
+import { HttpError, parseJsonBody, withApiHandler } from "@/lib/resilience/api-handler";
 
 const locationActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("consent"), granted: z.boolean() }),
@@ -15,29 +16,26 @@ const locationActionSchema = z.discriminatedUnion("action", [
   }),
 ]);
 
-export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const parsed = locationActionSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
-  }
+export const POST = withApiHandler(async (request) => {
+  const data = parseJsonBody(locationActionSchema, await request.json());
 
-  if (parsed.data.action === "consent") {
-    await setLocationConsent(parsed.data.granted);
-    return NextResponse.json({ ok: true, granted: parsed.data.granted });
+  if (data.action === "consent") {
+    await setLocationConsent(data.granted);
+    return NextResponse.json({ ok: true, granted: data.granted });
   }
 
   try {
     const result = await createLocationOrManualSuggestions({
-      mode: parsed.data.mode,
-      lat: parsed.data.lat,
-      lng: parsed.data.lng,
+      mode: data.mode,
+      lat: data.lat,
+      lng: data.lng,
     });
     return NextResponse.json(result);
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to prepare suggestions" },
-      { status: 400 }
+    throw new HttpError(
+      400,
+      err instanceof Error ? err.message : "Failed to prepare suggestions",
+      "suggestion_failed"
     );
   }
-}
+});

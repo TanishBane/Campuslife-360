@@ -8,6 +8,7 @@ import {
   type ExpenseCategory,
   type SafeToSpendSummary,
 } from "@/lib/domain/budget-nudges";
+import { fetchExpenseClassification } from "@/lib/resilience/ai-service-client";
 
 export interface CoachDashboardData {
   profile: {
@@ -46,22 +47,9 @@ async function classifyMerchant(merchant: string, note: string): Promise<string>
   }
 
   // Fallback to Python FastAPI /classify-expense when running
-  const aiUrl = process.env.AI_SERVICE_URL ?? "http://127.0.0.1:8000";
-  try {
-    const res = await fetch(`${aiUrl}/classify-expense`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ merchant, note }),
-      signal: AbortSignal.timeout(2500),
-    });
-    if (res.ok) {
-      const json = (await res.json()) as { category: string };
-      if (EXPENSE_CATEGORIES.includes(json.category as ExpenseCategory)) {
-        return json.category;
-      }
-    }
-  } catch {
-    // Graceful local fallback when ai-service is offline
+  const upstream = await fetchExpenseClassification(merchant, note);
+  if (upstream.ok && EXPENSE_CATEGORIES.includes(upstream.data.category as ExpenseCategory)) {
+    return upstream.data.category;
   }
 
   return "other";
@@ -158,7 +146,10 @@ export async function correctExpenseCategory(
   // Turn user correction into a deterministic rule
   const keyword = exp.merchant.trim().toLowerCase();
   if (keyword.length >= 2) {
-    const existing = await db.select().from(categoryRules).where(eq(categoryRules.keyword, keyword));
+    const existing = await db
+      .select()
+      .from(categoryRules)
+      .where(eq(categoryRules.keyword, keyword));
     if (existing.length > 0) {
       await db
         .update(categoryRules)
@@ -182,10 +173,7 @@ export async function updateBudgetProfile(params: {
   await ensureDbReady();
   const [existing] = await db.select().from(budgetProfiles).orderBy(desc(budgetProfiles.id));
   if (existing) {
-    await db
-      .update(budgetProfiles)
-      .set(params)
-      .where(eq(budgetProfiles.id, existing.id));
+    await db.update(budgetProfiles).set(params).where(eq(budgetProfiles.id, existing.id));
   } else {
     await db.insert(budgetProfiles).values({
       monthKey: new Date().toISOString().slice(0, 7),

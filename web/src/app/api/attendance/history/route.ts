@@ -1,12 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   getAttendanceHistory,
   reviewAttendanceEntry,
   undoLastEntryChange,
 } from "@/db/repositories/attendance.repo";
+import { parseJsonBody, withApiHandler } from "@/lib/resilience/api-handler";
 
-export async function GET(request: NextRequest) {
+export const GET = withApiHandler(async (request) => {
   const rows = await getAttendanceHistory();
   const format = request.nextUrl.searchParams.get("format");
 
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json({ entries: rows });
-}
+});
 
 const historyActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("undo"), entryId: z.number().int().positive() }),
@@ -44,18 +45,14 @@ const historyActionSchema = z.discriminatedUnion("action", [
   }),
 ]);
 
-export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const parsed = historyActionSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
-  }
+export const POST = withApiHandler(async (request) => {
+  const data = parseJsonBody(historyActionSchema, await request.json());
 
-  if (parsed.data.action === "undo") {
-    await undoLastEntryChange(parsed.data.entryId);
+  if (data.action === "undo") {
+    await undoLastEntryChange(data.entryId);
   } else {
-    await reviewAttendanceEntry(parsed.data.entryId, parsed.data.status);
+    await reviewAttendanceEntry(data.entryId, data.status);
   }
 
   return NextResponse.json({ entries: await getAttendanceHistory() });
-}
+});

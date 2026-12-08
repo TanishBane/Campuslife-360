@@ -2,6 +2,8 @@ import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import fs from "node:fs";
 import path from "node:path";
+import { logEvent, describeError } from "@/lib/resilience/logger";
+import { withRetry } from "@/lib/resilience/retry";
 import * as schema from "./schema.sqlite";
 
 const dbUrl = process.env.DATABASE_URL ?? "file:./data/campuslife.db";
@@ -17,7 +19,47 @@ if (dbUrl.startsWith("file:")) {
 export const sqliteClient = createClient({ url: dbUrl });
 export const db = drizzle(sqliteClient, { schema });
 
-let initialized = false;
+let initPromise: Promise<void> | null = null;
+
+export function ensureDbReady(): Promise<void> {
+  if (!initPromise) {
+    initPromise = initializeDatabase().catch((error) => {
+      initPromise = null;
+      throw error;
+    });
+  }
+  return initPromise;
+}
+
+async function initializeDatabase(): Promise<void> {
+  if (dbUrl.startsWith("file:")) {
+    try {
+      await sqliteClient.execute("PRAGMA journal_mode = WAL");
+      await sqliteClient.execute("PRAGMA busy_timeout = 5000");
+      await sqliteClient.execute("PRAGMA foreign_keys = ON");
+    } catch (error) {
+      logEvent("warn", "db.pragma_failed", { error_name: describeError(error) });
+    }
+  }
+
+  await withRetry(
+    async () => {
+      for (const stmt of INIT_STATEMENTS) {
+        await sqliteClient.execute(stmt);
+      }
+    },
+    {
+      attempts: 3,
+      baseDelayMs: 150,
+      maxDelayMs: 750,
+      onRetry: (error, attempt) =>
+        logEvent("warn", "db.init_retry", {
+          attempt,
+          error_name: describeError(error),
+        }),
+    }
+  );
+}
 
 const INIT_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS student_settings (
@@ -196,11 +238,3 @@ const INIT_STATEMENTS = [
     updated_at TEXT NOT NULL
   )`,
 ];
-
-export async function ensureDbReady(): Promise<void> {
-  if (initialized) return;
-  for (const stmt of INIT_STATEMENTS) {
-    await sqliteClient.execute(stmt);
-  }
-  initialized = true;
-}

@@ -1,4 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
+import { parseStructured } from "./parse";
 import type { LLMProvider } from "./provider";
 import {
   BulletRewriteSchema,
@@ -9,6 +10,11 @@ import {
   type ProviderResponse,
   type TimetableExtractionResult,
 } from "./schemas";
+
+function envInt(name: string, fallback: number): number {
+  const raw = Number.parseInt(process.env[name] ?? "", 10);
+  return Number.isFinite(raw) && raw > 0 ? raw : fallback;
+}
 
 export class GeminiLLMProvider implements LLMProvider {
   private client: GoogleGenAI;
@@ -38,6 +44,7 @@ export class GeminiLLMProvider implements LLMProvider {
       ],
       config: {
         responseMimeType: "application/json",
+        httpOptions: { timeout: envInt("LLM_VISION_TIMEOUT_MS", 30000) },
         responseJsonSchema: {
           type: Type.OBJECT,
           properties: {
@@ -66,7 +73,7 @@ export class GeminiLLMProvider implements LLMProvider {
       },
     });
 
-    const parsed = TimetableExtractionSchema.parse(JSON.parse(response.text ?? "{}"));
+    const parsed = parseStructured(response.text, TimetableExtractionSchema);
     return {
       data: parsed,
       sourceMode: "gemini",
@@ -90,6 +97,7 @@ Target JD: ${params.jobDescription}
 Source resume text: ${params.sourceResumeText}`,
       config: {
         responseMimeType: "application/json",
+        httpOptions: { timeout: envInt("LLM_TEXT_TIMEOUT_MS", 15000) },
         responseJsonSchema: {
           type: Type.OBJECT,
           properties: {
@@ -103,7 +111,7 @@ Source resume text: ${params.sourceResumeText}`,
       },
     });
 
-    const parsed = BulletRewriteSchema.parse(JSON.parse(response.text ?? "{}"));
+    const parsed = parseStructured(response.text, BulletRewriteSchema);
     return {
       data: parsed,
       sourceMode: "gemini",
@@ -124,6 +132,7 @@ Answer: ${params.answer}
 Score 1-10 on clarity, STAR structure, and role relevance. Be constructive and concise.`,
       config: {
         responseMimeType: "application/json",
+        httpOptions: { timeout: envInt("LLM_TEXT_TIMEOUT_MS", 15000) },
         responseJsonSchema: {
           type: Type.OBJECT,
           properties: {
@@ -146,7 +155,7 @@ Score 1-10 on clarity, STAR structure, and role relevance. Be constructive and c
       },
     });
 
-    const parsed = InterviewRubricSchema.parse(JSON.parse(response.text ?? "{}"));
+    const parsed = parseStructured(response.text, InterviewRubricSchema);
     return {
       data: parsed,
       sourceMode: "gemini",

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   addCoachExpense,
@@ -8,10 +8,11 @@ import {
 } from "@/db/repositories/coach.repo";
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from "@/lib/domain/budget-nudges";
 import { parseIndianBankSms } from "@/lib/domain/sms-parser";
+import { HttpError, parseJsonBody, withApiHandler } from "@/lib/resilience/api-handler";
 
-export async function GET() {
+export const GET = withApiHandler(async () => {
   return NextResponse.json(await getCoachDashboard());
-}
+});
 
 const coachActionSchema = z.discriminatedUnion("action", [
   z.object({
@@ -41,14 +42,9 @@ const coachActionSchema = z.discriminatedUnion("action", [
   }),
 ]);
 
-export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const parsed = coachActionSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
-  }
+export const POST = withApiHandler(async (request) => {
+  const data = parseJsonBody(coachActionSchema, await request.json());
 
-  const data = parsed.data;
   if (data.action === "add_manual") {
     await addCoachExpense({
       amountInr: data.amountInr,
@@ -59,9 +55,10 @@ export async function POST(request: NextRequest) {
   } else if (data.action === "parse_sms") {
     const sms = parseIndianBankSms(data.smsText);
     if (!sms) {
-      return NextResponse.json(
-        { error: "Could not detect an INR/Rs amount in that SMS text." },
-        { status: 400 }
+      throw new HttpError(
+        400,
+        "Could not detect an INR/Rs amount in that SMS text.",
+        "sms_parse_failed"
       );
     }
     await addCoachExpense({
@@ -100,4 +97,4 @@ export async function POST(request: NextRequest) {
   }
 
   return NextResponse.json(await getCoachDashboard());
-}
+});

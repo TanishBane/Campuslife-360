@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   addSplitExpense,
@@ -6,10 +6,11 @@ import {
   getSplitGroups,
   recordSettlement,
 } from "@/db/repositories/split.repo";
+import { parseJsonBody, withApiHandler } from "@/lib/resilience/api-handler";
 
-export async function GET() {
+export const GET = withApiHandler(async () => {
   return NextResponse.json({ groups: await getSplitGroups() });
-}
+});
 
 const splitActionSchema = z.discriminatedUnion("action", [
   z.object({
@@ -53,14 +54,9 @@ const splitActionSchema = z.discriminatedUnion("action", [
   }),
 ]);
 
-export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const parsed = splitActionSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
-  }
+export const POST = withApiHandler(async (request) => {
+  const data = parseJsonBody(splitActionSchema, await request.json());
 
-  const data = parsed.data;
   if (data.action === "create_group") {
     await createSplitGroup(data);
   } else if (data.action === "add_expense") {
@@ -70,4 +66,4 @@ export async function POST(request: NextRequest) {
   }
 
   return NextResponse.json({ groups: await getSplitGroups() });
-}
+});

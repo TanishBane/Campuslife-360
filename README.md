@@ -78,6 +78,15 @@ pnpm --filter web test:e2e   # Playwright end-to-end
 pnpm build              # Production Next.js + Serwist PWA build
 ```
 
+## Reliability & Fallbacks
+
+Every AI path has a deterministic local fallback (Gemini &rarr; demo, Python AI service &rarr; TypeScript scorer),
+with per-upstream timeouts, retries, and circuit breakers. See
+[`docs/BACKEND-FALLBACK-DESIGN.md`](docs/BACKEND-FALLBACK-DESIGN.md) for the fallback ladder, failure matrix,
+and tuning knobs. Health endpoints: `GET /api/health` (deep: DB + AI service + circuits) and
+`GET /ready` on the AI service.
+
+
 ---
 
 ## Deployment Notes

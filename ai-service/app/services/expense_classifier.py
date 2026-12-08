@@ -69,6 +69,11 @@ def _get_model() -> Pipeline:
     return _MODEL
 
 
+def warm_up() -> None:
+    """Train the lazy classifier now so readiness reflects real serving capability."""
+    _get_model()
+
+
 def classify_expense(merchant: str, note: str = "") -> tuple[str, str, float]:
     """Classify an expense using deterministic merchant rules first, then lightweight TF-IDF NLP."""
     combined = f"{merchant} {note}".lower().strip()

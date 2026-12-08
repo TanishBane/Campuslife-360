@@ -40,4 +40,6 @@ export interface ProviderResponse<T> {
   data: T;
   sourceMode: "gemini" | "tesseract_fallback" | "demo_fallback";
   disclosure: string;
+  degraded?: boolean;
+  fallbackReason?: string;
 }

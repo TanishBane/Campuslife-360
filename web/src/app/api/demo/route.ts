@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   advanceDemoDay,
@@ -7,6 +7,7 @@ import {
   toggleSimulatePresence,
   wipeAllDemoData,
 } from "@/db/repositories/demo.repo";
+import { parseJsonBody, withApiHandler } from "@/lib/resilience/api-handler";
 
 const demoActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("seed") }),
@@ -15,19 +16,13 @@ const demoActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("toggle_presence"), enabled: z.boolean() }),
 ]);
 
-export async function GET() {
-  const state = await getDemoState();
-  return NextResponse.json(state);
-}
+export const GET = withApiHandler(async () => {
+  return NextResponse.json(await getDemoState());
+});
 
-export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const parsed = demoActionSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
-  }
+export const POST = withApiHandler(async (request) => {
+  const data = parseJsonBody(demoActionSchema, await request.json());
 
-  const data = parsed.data;
   if (data.action === "seed") {
     return NextResponse.json(await reloadDemoSeed());
   }
@@ -38,4 +33,4 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(await advanceDemoDay());
   }
   return NextResponse.json(await toggleSimulatePresence(data.enabled));
-}
+});
