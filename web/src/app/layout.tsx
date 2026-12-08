@@ -17,9 +17,9 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "CampusLife 360 — Money smarter. Attendance clearer. Careers stronger.",
+  title: "CampusLife 360 | Student dashboard for NM College",
   description:
-    "Integrated student-life platform prototype for Indian college students (NM College, Mumbai).",
+    "Local-first tools for attendance, shared costs, student spending, career practice and internship listings at NM College in Mumbai.",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -29,8 +29,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0b1120" },
-    { media: "(prefers-color-scheme: light)", color: "#f6f8fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#161513" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f4ee" },
   ],
   width: "device-width",
   initialScale: 1,

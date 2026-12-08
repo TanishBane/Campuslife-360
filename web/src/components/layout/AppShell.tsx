@@ -6,11 +6,11 @@ import {
   CalendarCheck,
   ChevronLeft,
   ChevronRight,
+  FileSearch,
   Home,
   Menu,
   Settings,
   ShieldCheck,
-  Sparkles,
   Users,
   Wallet,
   X,
@@ -31,7 +31,7 @@ const PRIMARY_NAV = [
 ];
 
 const SECONDARY_NAV = [
-  { href: "/career", label: "AI Career Lab", icon: Sparkles },
+  { href: "/career", label: "AI Career Lab", icon: FileSearch },
   { href: "/internhub", label: "InternHub", icon: Briefcase },
   { href: "/privacy", label: "Privacy Center", icon: ShieldCheck },
   { href: "/settings", label: "Settings", icon: Settings },
@@ -47,13 +47,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-card)]/90 backdrop-blur-md transition-[width] duration-200 lg:flex",
+          "fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-card)] lg:flex",
           collapsed ? "w-20" : "w-64"
         )}
       >
         <div className="flex h-16 items-center justify-between border-b border-[var(--border-subtle)] px-4">
           <Link href="/" className="flex items-center gap-2.5 overflow-hidden">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-bg)] font-display text-sm font-bold text-[var(--accent-fg)]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-bg)] font-display text-sm font-medium text-[var(--accent-fg)]">
               360
             </span>
             {!collapsed && (
@@ -66,7 +66,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             type="button"
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--bg-muted)]"
           >
             {collapsed ? (
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -86,13 +86,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+                  "flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]",
                   active
-                    ? "bg-[var(--accent-bg)] text-[var(--accent-fg)] font-semibold"
+                    ? "bg-[var(--bg-muted)] text-[var(--text-primary)]"
                     : "text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
                 )}
               >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
                 {!collapsed && <span className="truncate">{item.label}</span>}
               </Link>
             );
@@ -101,9 +101,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {!collapsed && (
           <div className="border-t border-[var(--border-subtle)] p-4">
-            <div className="rounded-xl bg-[var(--bg-muted)]/70 p-3 text-xs text-[var(--text-secondary)]">
-              <div className="font-semibold text-[var(--text-primary)]">Demo Login Active</div>
-              <p className="mt-0.5">NM College • Local SQLite</p>
+            <div className="rounded-lg bg-[var(--bg-muted)] p-3 text-xs text-[var(--text-secondary)]">
+              <div className="font-medium text-[var(--text-primary)]">Demo login</div>
+              <p className="mt-1">NM College · Local SQLite</p>
             </div>
           </div>
         )}
@@ -112,17 +112,17 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Main Content Area */}
       <div
         className={cn(
-          "flex min-h-dvh flex-col transition-[padding] duration-200 pb-20 lg:pb-0",
+          "flex min-h-dvh flex-col pb-20 lg:pb-0",
           collapsed ? "lg:pl-20" : "lg:pl-64"
         )}
       >
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/85 px-4 backdrop-blur-md lg:px-8">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-base)] px-4 lg:px-8">
           <div className="flex items-center gap-2.5">
             <Link href="/" className="flex items-center gap-2 lg:hidden">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent-bg)] font-display text-xs font-bold text-[var(--accent-fg)]">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent-bg)] font-display text-xs font-medium text-[var(--accent-fg)]">
                 360
               </span>
-              <span className="font-display text-base font-bold tracking-tight">
+              <span className="font-display text-base font-medium">
                 CampusLife 360
               </span>
             </Link>
@@ -130,7 +130,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="hidden rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] md:inline-flex">
+            <span className="hidden text-xs text-[var(--text-secondary)] md:inline-flex">
               Demo Login: Aarav M.
             </span>
             <ThemeToggle />
@@ -146,7 +146,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[var(--border-subtle)] bg-[var(--bg-card)]/95 px-1 py-1.5 backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[var(--border-subtle)] bg-[var(--bg-card)] px-1 py-1 lg:hidden"
       >
         {PRIMARY_NAV.map((item) => {
           const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
@@ -156,13 +156,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex min-h-11 min-w-14 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 text-[11px] font-medium transition",
+                "flex min-h-11 min-w-14 flex-col items-center justify-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]",
                 active
-                  ? "bg-[var(--accent-soft)] text-[var(--accent-soft-fg)] font-semibold"
+                  ? "bg-[var(--accent-soft)] text-[var(--accent-soft-fg)]"
                   : "text-[var(--text-secondary)]"
               )}
             >
-              <Icon className="h-4 w-4" aria-hidden="true" />
+              <Icon className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               <span>{item.label}</span>
             </Link>
           );
@@ -174,29 +174,29 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               aria-label="Open more sections"
               className={cn(
-                "flex min-h-11 min-w-14 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)]",
+                "flex min-h-11 min-w-14 flex-col items-center justify-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]",
                 SECONDARY_NAV.some((s) => pathname.startsWith(s.href)) &&
                   "bg-[var(--accent-soft)] text-[var(--accent-soft-fg)] font-semibold"
               )}
             >
-              <Menu className="h-4 w-4" aria-hidden="true" />
+              <Menu className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               <span>More</span>
             </button>
           </Dialog.Trigger>
           <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs" />
-            <Dialog.Content className="fixed inset-x-4 bottom-20 z-50 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-2xl">
+            <Dialog.Overlay className="fixed inset-0 z-50 bg-black/55" />
+            <Dialog.Content className="fixed inset-x-4 bottom-20 z-50 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
               <div className="mb-3 flex items-center justify-between">
-                <Dialog.Title className="font-display text-base font-bold">
+                <Dialog.Title className="font-display text-base font-medium">
                   Career, InternHub &amp; Privacy
                 </Dialog.Title>
                 <Dialog.Close asChild>
                   <button
                     type="button"
                     aria-label="Close menu"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-secondary)]"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--bg-muted)]"
                   >
-                    <X className="h-4 w-4" aria-hidden="true" />
+                    <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                   </button>
                 </Dialog.Close>
               </div>
@@ -208,9 +208,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                       key={item.href}
                       href={item.href}
                       onClick={() => setMoreOpen(false)}
-                      className="flex min-h-12 items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] px-3 py-2.5 text-sm font-medium hover:bg-[var(--bg-muted)]"
+                      className="flex min-h-12 items-center gap-2 rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-sm font-medium transition-colors duration-150 hover:bg-[var(--bg-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]"
                     >
-                      <Icon className="h-4 w-4 text-[var(--accent-bg)]" aria-hidden="true" />
+                      <Icon className="h-4 w-4 text-[var(--text-secondary)]" strokeWidth={1.5} aria-hidden="true" />
                       <span>{item.label}</span>
                     </Link>
                   );

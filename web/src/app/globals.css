@@ -6,43 +6,43 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
 
-  --color-ink-navy: #0b1120;
-  --color-ink-surface: #121b2e;
-  --color-ink-elevated: #1a2640;
+  --color-ink-navy: #161513;
+  --color-ink-surface: #1c1a18;
+  --color-ink-elevated: #262421;
 
-  --color-lime-accent: #b8f227;
-  --color-lime-ink: #4d7c0f;
-  --color-mint-safe: #34d399;
+  --color-lime-accent: #a8b48d;
+  --color-lime-ink: #425237;
+  --color-mint-safe: #4cc38a;
   --color-amber-watch: #fbbf24;
-  --color-coral-warn: #fb7185;
+  --color-coral-warn: #e5484d;
 }
 
 :root {
-  --bg-base: #f6f8fb;
-  --bg-card: #ffffff;
-  --bg-glass: rgba(255, 255, 255, 0.82);
-  --bg-muted: #e9eef5;
-  --border-subtle: rgba(15, 23, 42, 0.1);
-  --text-primary: #0b1120;
-  --text-secondary: #475569;
-  --accent-bg: #4d7c0f;
+  --bg-base: #f7f4ee;
+  --bg-card: #fdfbf7;
+  --bg-glass: #fdfbf7;
+  --bg-muted: #efe9df;
+  --border-subtle: rgba(31, 27, 22, 0.1);
+  --text-primary: #1f1b16;
+  --text-secondary: #5e554a;
+  --accent-bg: #4f6638;
   --accent-fg: #ffffff;
-  --accent-soft: #ecfccb;
-  --accent-soft-fg: #365314;
+  --accent-soft: #e7eadf;
+  --accent-soft-fg: #35462a;
 }
 
 .dark {
-  --bg-base: #0b1120;
-  --bg-card: #121b2e;
-  --bg-glass: rgba(18, 27, 46, 0.74);
-  --bg-muted: #1b2842;
-  --border-subtle: rgba(255, 255, 255, 0.1);
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --accent-bg: #b8f227;
-  --accent-fg: #0b1120;
-  --accent-soft: rgba(184, 242, 39, 0.16);
-  --accent-soft-fg: #d9f99d;
+  --bg-base: #161513;
+  --bg-card: #1c1a18;
+  --bg-glass: #1c1a18;
+  --bg-muted: #262421;
+  --border-subtle: rgba(239, 233, 222, 0.09);
+  --text-primary: #efe9de;
+  --text-secondary: #aaa398;
+  --accent-bg: #a8b48d;
+  --accent-fg: #171914;
+  --accent-soft: rgba(168, 180, 141, 0.14);
+  --accent-soft-fg: #c4d2a4;
 }
 
 html,
@@ -63,7 +63,5 @@ body {
 
 .glass-card {
   background: var(--bg-glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border-subtle);
 }

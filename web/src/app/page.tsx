@@ -1,6 +1,6 @@
-import { ArrowUpRight, Briefcase, CalendarCheck, ShieldCheck, Sparkles, Users, Wallet } from "lucide-react";
+import { Briefcase, CalendarCheck, FileSearch, ShieldCheck, Users, Wallet } from "lucide-react";
 import Link from "next/link";
-import { DemoDataBadge, PrototypeBadge, StatusBadge } from "@/components/shared/Badges";
+import { PrototypeBadge, StatusBadge } from "@/components/shared/Badges";
 import { db, ensureDbReady } from "@/db";
 import {
   attendanceEntries,
@@ -45,61 +45,71 @@ export default async function DashboardPage() {
   const flaggedCount = listingRows.filter((l) => JSON.parse(l.riskFlagsJson).length > 0).length;
 
   return (
-    <div className="space-y-6">
-      {/* Hero Banner */}
-      <section className="glass-card rounded-3xl p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-8">
+      <section className="glass-card rounded-2xl p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <DemoDataBadge />
-              <PrototypeBadge />
-            </div>
-            <h1 className="mt-3 font-display text-2xl font-bold tracking-tight sm:text-3xl">
-              Money smarter. Attendance clearer. Careers stronger.
+            <PrototypeBadge />
+            <h1 className="mt-4 max-w-3xl font-display text-2xl font-medium leading-tight sm:text-3xl">
+              Attendance, spending and career plans for NM College students
             </h1>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              NM College, Vile Parle • Everything here runs locally with clearly labeled demo data.
+            <p className="mt-2 text-sm text-[var(--text-secondary)]">
+              NM College · Vile Parle
             </p>
           </div>
           <Link
             href="/privacy"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2 text-sm font-medium transition hover:bg-[var(--bg-muted)]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2 text-sm font-medium transition-colors duration-150 hover:bg-[var(--bg-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]"
           >
-            <ShieldCheck className="h-4 w-4 text-[var(--accent-bg)]" aria-hidden="true" />
+            <ShieldCheck
+              className="h-4 w-4 text-[var(--text-secondary)]"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
             Privacy Center
           </Link>
         </div>
       </section>
 
-      {/* Bento Grid */}
       <section aria-label="Five Pillars Overview" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {/* 1. Smart Attendance (Flagship) */}
         <Link
           href="/attendance"
-          className="glass-card group flex flex-col justify-between rounded-3xl p-6 transition hover:border-[var(--accent-bg)] md:col-span-2 xl:col-span-2"
+          className="glass-card flex flex-col justify-between rounded-2xl p-6 transition-colors duration-150 hover:bg-[var(--bg-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)] md:col-span-2 xl:col-span-2"
         >
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-soft-fg)]">
-                <CalendarCheck className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <h2 className="font-display text-lg font-bold">Smart Attendance</h2>
-                <p className="text-xs text-[var(--text-secondary)]">
-                  Flagship • Deterministic counts + leave simulator
-                </p>
-              </div>
+          <div className="flex items-start gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center text-[var(--text-secondary)]">
+              <CalendarCheck className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="font-display text-lg font-medium">Smart Attendance</h2>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Attendance totals and leave impact
+              </p>
             </div>
-            <ArrowUpRight
-              className="h-5 w-5 text-[var(--text-secondary)] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              aria-hidden="true"
-            />
           </div>
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl bg-[var(--bg-muted)]/60 p-4">
-              <div className="text-xs text-[var(--text-secondary)]">Overall Attendance</div>
-              <div className="mt-1 font-display text-3xl font-bold tabular-nums">{overallPct}%</div>
+          <div className="mt-6 grid gap-6 border-t border-[var(--border-subtle)] pt-4 sm:grid-cols-3">
+            <div>
+              <div className="text-xs text-[var(--text-secondary)]">Overall attendance</div>
+              <div className="mt-1 font-display text-3xl font-medium tabular-nums">{overallPct}%</div>
+              <div
+                className="relative mt-3 h-1.5 rounded-full bg-[var(--bg-muted)]"
+                role="meter"
+                aria-label="Overall attendance"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Number(overallPct)}
+                aria-valuetext={`${overallPct}% attendance; the threshold is 75%`}
+              >
+                <div
+                  className="h-full rounded-full bg-[var(--accent-bg)]"
+                  style={{ width: `${Math.min(Number(overallPct), 100)}%` }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-1 left-3/4 h-3.5 w-px bg-[var(--text-secondary)]"
+                />
+              </div>
               <div className="mt-2">
                 <StatusBadge
                   status={Number(overallPct) >= 80 ? "safe" : Number(overallPct) >= 75 ? "watch" : "danger"}
@@ -107,131 +117,117 @@ export default async function DashboardPage() {
                 />
               </div>
             </div>
-            <div className="rounded-2xl bg-[var(--bg-muted)]/60 p-4">
-              <div className="text-xs text-[var(--text-secondary)]">Tracked Subjects</div>
-              <div className="mt-1 font-display text-3xl font-bold tabular-nums">
+            <div className="sm:border-l sm:border-[var(--border-subtle)] sm:pl-4">
+              <div className="text-xs text-[var(--text-secondary)]">Tracked subjects</div>
+              <div className="mt-1 font-display text-3xl font-medium tabular-nums">
                 {subjectRows.length}
               </div>
               <div className="mt-2 text-xs text-[var(--text-secondary)]">
-                {totalAttended}/{totalConducted} sessions
+                {totalAttended} of {totalConducted} sessions
               </div>
             </div>
-            <div className="rounded-2xl bg-[var(--bg-muted)]/60 p-4">
-              <div className="text-xs text-[var(--text-secondary)]">Pending EOD Review</div>
-              <div className="mt-1 font-display text-3xl font-bold tabular-nums">
+            <div className="sm:border-l sm:border-[var(--border-subtle)] sm:pl-4">
+              <div className="text-xs text-[var(--text-secondary)]">Pending review</div>
+              <div className="mt-1 font-display text-3xl font-medium tabular-nums">
                 {pendingRows.length}
               </div>
               <div className="mt-2 text-xs text-[var(--text-secondary)]">
-                Tap to confirm or correct
+                Suggested sessions to review
               </div>
             </div>
           </div>
         </Link>
 
-        {/* 2. Campus Split */}
         <Link
           href="/split"
-          className="glass-card group flex flex-col justify-between rounded-3xl p-6 transition hover:border-[var(--accent-bg)]"
+          className="glass-card flex flex-col justify-between rounded-2xl p-6 transition-colors duration-150 hover:bg-[var(--bg-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]"
         >
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-soft-fg)]">
-                <Users className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <h2 className="font-display text-lg font-bold">Campus Split</h2>
-                <p className="text-xs text-[var(--text-secondary)]">Group bills &amp; UPI links</p>
-              </div>
+          <div className="flex items-start gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center text-[var(--text-secondary)]">
+              <Users className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="font-display text-lg font-medium">Campus Split</h2>
+              <p className="text-xs text-[var(--text-secondary)]">Group bills &amp; UPI links</p>
             </div>
-            <ArrowUpRight className="h-5 w-5 text-[var(--text-secondary)]" aria-hidden="true" />
           </div>
           <div className="mt-6">
-            <div className="font-display text-3xl font-bold tabular-nums">{groupRows.length}</div>
+            <div className="font-display text-3xl font-medium tabular-nums">{groupRows.length}</div>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              Active campus groups (outing, PG, fest ledger) with minimal-transfer settle-up.
+              Active groups for outings, PG and festival bills · Minimal-transfer settlement
             </p>
           </div>
         </Link>
 
-        {/* 3. Smart UPI Coach */}
         <Link
           href="/coach"
-          className="glass-card group flex flex-col justify-between rounded-3xl p-6 transition hover:border-[var(--accent-bg)]"
+          className="glass-card flex flex-col justify-between rounded-2xl p-6 transition-colors duration-150 hover:bg-[var(--bg-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]"
         >
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-soft-fg)]">
-                <Wallet className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <h2 className="font-display text-lg font-bold">Smart UPI Coach</h2>
-                <p className="text-xs text-[var(--text-secondary)]">Manual / CSV / SMS paste</p>
-              </div>
+          <div className="flex items-start gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center text-[var(--text-secondary)]">
+              <Wallet className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="font-display text-lg font-medium">Smart UPI Coach</h2>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Manual entry, CSV import or SMS paste
+              </p>
             </div>
-            <ArrowUpRight className="h-5 w-5 text-[var(--text-secondary)]" aria-hidden="true" />
           </div>
           <div className="mt-6">
-            <div className="text-xs text-[var(--text-secondary)]">Safe-to-Spend Today</div>
-            <div className="mt-1 font-display text-3xl font-bold tabular-nums">
+            <div className="text-xs text-[var(--text-secondary)]">Safe to spend today</div>
+            <div className="mt-1 font-display text-3xl font-medium tabular-nums text-[var(--accent-bg)]">
               ₹{safePerDay.toLocaleString("en-IN")}
             </div>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              ₹{spentTotal.toLocaleString("en-IN")} logged this month • No automatic bank access
+              ₹{spentTotal.toLocaleString("en-IN")} logged this month · No automatic bank access
             </p>
           </div>
         </Link>
 
-        {/* 4. AI Career Lab */}
         <Link
           href="/career"
-          className="glass-card group flex flex-col justify-between rounded-3xl p-6 transition hover:border-[var(--accent-bg)]"
+          className="glass-card flex flex-col justify-between rounded-2xl p-6 transition-colors duration-150 hover:bg-[var(--bg-muted)]"
         >
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-soft-fg)]">
-                <Sparkles className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <h2 className="font-display text-lg font-bold">AI Career Lab</h2>
-                <p className="text-xs text-[var(--text-secondary)]">ATS scorer &amp; mock interview</p>
-              </div>
+          <div className="flex items-start gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center text-[var(--text-secondary)]">
+              <FileSearch className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="font-display text-lg font-medium">AI Career Lab</h2>
+              <p className="text-xs text-[var(--text-secondary)]">Resume tools and interview practice</p>
             </div>
-            <ArrowUpRight className="h-5 w-5 text-[var(--text-secondary)]" aria-hidden="true" />
           </div>
           <div className="mt-6">
-            <div className="font-display text-xl font-bold">Resume + 5-Q Rubric</div>
+            <div className="font-display text-lg font-medium">Keyword gap review</div>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              TF-IDF/keyword gap check + Gemini bullet rewriter (no fabricated metrics).
+              Source-grounded bullet rewrites · Five-question practice
             </p>
           </div>
         </Link>
 
-        {/* 5. Verified InternHub */}
         <Link
           href="/internhub"
-          className="glass-card group flex flex-col justify-between rounded-3xl p-6 transition hover:border-[var(--accent-bg)]"
+          className="glass-card flex flex-col justify-between rounded-2xl p-6 transition-colors duration-150 hover:bg-[var(--bg-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]"
         >
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-soft-fg)]">
-                <Briefcase className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <h2 className="font-display text-lg font-bold">Verified InternHub</h2>
-                <p className="text-xs text-[var(--text-secondary)]">Zero-fee policy &amp; risk flags</p>
-              </div>
+          <div className="flex items-start gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center text-[var(--text-secondary)]">
+              <Briefcase className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="font-display text-lg font-medium">Verified InternHub</h2>
+              <p className="text-xs text-[var(--text-secondary)]">Zero-fee policy &amp; risk flags</p>
             </div>
-            <ArrowUpRight className="h-5 w-5 text-[var(--text-secondary)]" aria-hidden="true" />
           </div>
           <div className="mt-6">
             <div className="flex items-baseline gap-2">
-              <span className="font-display text-3xl font-bold tabular-nums">
+              <span className="font-display text-3xl font-medium tabular-nums">
                 {listingRows.length}
               </span>
               <span className="text-xs text-[var(--text-secondary)]">demo listings</span>
             </div>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              {flaggedCount} listings flagged for scrutiny • No automated check guarantees safety
+              {flaggedCount} flagged for scrutiny · Automated checks cannot guarantee safety
             </p>
           </div>
         </Link>

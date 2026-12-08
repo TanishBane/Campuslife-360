@@ -66,7 +66,7 @@ export function DemoModeDrawer() {
           type="button"
           aria-label="Open Demo Mode Controls (Ctrl+Shift+D)"
           title="Demo Mode Controls (Ctrl+Shift+D)"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors duration-150 hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]"
         >
           <FlaskConical className="h-4 w-4" aria-hidden="true" />
         </button>
