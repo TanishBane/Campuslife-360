@@ -6,8 +6,10 @@ import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const studentSettings = sqliteTable("student_settings", {
   id: integer("id").primaryKey(),
-  studentName: text("student_name").notNull().default("Aarav Mehta (Demo)"),
+  studentName: text("student_name").notNull().default("Tanish Sharma (Demo)"),
   collegeName: text("college_name").notNull().default("NM College, Vile Parle, Mumbai"),
+  branch: text("branch").notNull().default("B.Sc. AI & Data Analytics"),
+  semester: text("semester").notNull().default("Semester VI (TY)"),
   attendanceThreshold: integer("attendance_threshold").notNull().default(75),
   campusLat: real("campus_lat").notNull().default(19.1032),
   campusLng: real("campus_lng").notNull().default(72.8369),
@@ -16,6 +18,16 @@ export const studentSettings = sqliteTable("student_settings", {
     .notNull()
     .default(false),
   demoDayOffset: integer("demo_day_offset").notNull().default(0),
+  notifyAttendanceRisk: integer("notify_attendance_risk", { mode: "boolean" })
+    .notNull()
+    .default(true),
+  notifyEodReview: integer("notify_eod_review", { mode: "boolean" }).notNull().default(true),
+  notifyBudgetNudges: integer("notify_budget_nudges", { mode: "boolean" })
+    .notNull()
+    .default(true),
+  notifySplitReminders: integer("notify_split_reminders", { mode: "boolean" })
+    .notNull()
+    .default(true),
 });
 
 export const subjects = sqliteTable("subjects", {
@@ -115,6 +127,16 @@ export const categoryRules = sqliteTable("category_rules", {
     .default(false),
 });
 
+export const savingsGoals = sqliteTable("savings_goals", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  label: text("label").notNull(),
+  targetInr: real("target_inr").notNull(),
+  savedInr: real("saved_inr").notNull().default(0),
+  targetDate: text("target_date").notNull().default(""),
+  isDemo: integer("is_demo", { mode: "boolean" }).notNull().default(false),
+  createdAt: text("created_at").notNull(),
+});
+
 export const splitGroups = sqliteTable("split_groups", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
@@ -182,6 +204,7 @@ export const careerProfiles = sqliteTable("career_profiles", {
   id: integer("id").primaryKey(),
   headline: text("headline").notNull().default("B.Sc. AI & Data Analytics Student • NM College"),
   skillsJson: text("skills_json").notNull().default("[]"),
+  interestsJson: text("interests_json").notNull().default("[]"),
   projectsJson: text("projects_json").notNull().default("[]"),
   resumeText: text("resume_text").notNull().default(""),
   shareHeadline: integer("share_headline", { mode: "boolean" }).notNull().default(true),
@@ -216,10 +239,16 @@ export const internshipListings = sqliteTable("internship_listings", {
   company: text("company").notNull(),
   companyDomain: text("company_domain").notNull(),
   contactEmail: text("contact_email").notNull(),
+  recruiterName: text("recruiter_name").notNull().default("Campus Hiring Team"),
   location: text("location").notNull(),
+  workMode: text("work_mode").notNull().default("Hybrid"),
+  durationLabel: text("duration_label").notNull().default("3 months"),
   stipendInr: integer("stipend_inr").notNull(),
   stipendLabel: text("stipend_label").notNull(),
   requiresFee: integer("requires_fee", { mode: "boolean" }).notNull().default(false),
+  eligibility: text("eligibility").notNull().default("TY / SY B.Sc. AI, CS, IT or related field"),
+  deadline: text("deadline").notNull().default("2026-12-30"),
+  verificationState: text("verification_state").notNull().default("basic_checked"),
   skillsJson: text("skills_json").notNull(),
   description: text("description").notNull(),
   riskFlagsJson: text("risk_flags_json").notNull().default("[]"),

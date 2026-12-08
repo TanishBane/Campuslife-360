@@ -92,9 +92,10 @@ export function computeCanStillMiss(
   threshold = 75
 ): number {
   if (conducted <= 0 || threshold <= 0) return 0;
-  const current = computeAttendancePct(attended, conducted);
+  const safeAttended = Math.max(0, Math.min(attended, conducted));
+  const current = computeAttendancePct(safeAttended, conducted);
   if (current === null || current < threshold) return 0;
-  const raw = Math.floor((100 * attended - threshold * conducted) / threshold);
+  const raw = Math.floor((100 * safeAttended - threshold * conducted) / threshold);
   return Math.max(0, raw);
 }
 
@@ -104,10 +105,11 @@ export function computeMustAttendToRecover(
   threshold = 75
 ): number | null {
   if (conducted <= 0) return 0;
-  const current = computeAttendancePct(attended, conducted);
+  const safeAttended = Math.max(0, Math.min(attended, conducted));
+  const current = computeAttendancePct(safeAttended, conducted);
   if (current === null || current >= threshold) return 0;
   if (threshold >= 100) return null;
-  const raw = Math.ceil((threshold * conducted - 100 * attended) / (100 - threshold));
+  const raw = Math.ceil((threshold * conducted - 100 * safeAttended) / (100 - threshold));
   return Math.max(0, raw);
 }
 

@@ -21,7 +21,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
       <QueryClientProvider client={queryClient}>
-        <MotionConfig reducedMotion="user">{children}</MotionConfig>
+        <MotionConfig
+          reducedMotion="user"
+          transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+        >
+          {children}
+        </MotionConfig>
       </QueryClientProvider>
     </ThemeProvider>
   );

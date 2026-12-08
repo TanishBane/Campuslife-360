@@ -1,4 +1,25 @@
+export const COACH_CATEGORIES = [
+  "food",
+  "commute",
+  "shopping",
+  "entertainment",
+  "education",
+  "personal",
+] as const;
+
+export type CoachCategory = (typeof COACH_CATEGORIES)[number];
+
+export const COACH_CATEGORY_LABELS: Record<CoachCategory, string> = {
+  food: "Food",
+  commute: "Commute",
+  shopping: "Shopping",
+  entertainment: "Entertainment",
+  education: "Education",
+  personal: "Personal",
+};
+
 export type ExpenseCategory =
+  | CoachCategory
   | "canteen"
   | "commute"
   | "cafe"
@@ -8,14 +29,34 @@ export type ExpenseCategory =
   | "other";
 
 export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
+  ...COACH_CATEGORIES,
   "canteen",
-  "commute",
   "cafe",
   "subscriptions",
   "stationery",
   "fest",
   "other",
 ];
+
+const LEGACY_TO_CANONICAL: Record<string, CoachCategory> = {
+  food: "food",
+  canteen: "food",
+  cafe: "food",
+  commute: "commute",
+  shopping: "shopping",
+  entertainment: "entertainment",
+  subscriptions: "entertainment",
+  fest: "entertainment",
+  education: "education",
+  stationery: "education",
+  personal: "personal",
+  other: "personal",
+};
+
+export function normalizeCoachCategory(raw: string): CoachCategory {
+  const key = raw.trim().toLowerCase();
+  return LEGACY_TO_CANONICAL[key] ?? "personal";
+}
 
 export interface BudgetNudge {
   id: string;
@@ -41,12 +82,19 @@ export function computeSafeToSpend(params: {
   categoryLimits: Record<string, number>;
   remainingDaysInMonth: number;
 }): SafeToSpendSummary {
-  const discretionaryPoolInr = Math.max(
-    0,
-    params.monthlyAllowanceInr - params.fixedCostsInr - params.savingsGoalInr
+  const safeAllowance = Number.isFinite(params.monthlyAllowanceInr)
+    ? Math.max(0, params.monthlyAllowanceInr)
+    : 0;
+  const safeFixed = Number.isFinite(params.fixedCostsInr) ? Math.max(0, params.fixedCostsInr) : 0;
+  const safeSavings = Number.isFinite(params.savingsGoalInr) ? Math.max(0, params.savingsGoalInr) : 0;
+  const safeSpent = Number.isFinite(params.spentTotalInr) ? Math.max(0, params.spentTotalInr) : 0;
+
+  const discretionaryPoolInr = Math.max(0, safeAllowance - safeFixed - safeSavings);
+  const remainingMonthInr = Math.max(0, discretionaryPoolInr - safeSpent);
+  const remainingDays = Math.max(
+    1,
+    Number.isFinite(params.remainingDaysInMonth) ? Math.floor(params.remainingDaysInMonth) : 1
   );
-  const remainingMonthInr = Math.max(0, discretionaryPoolInr - params.spentTotalInr);
-  const remainingDays = Math.max(1, params.remainingDaysInMonth);
   const safeToSpendTodayInr = Math.round(remainingMonthInr / remainingDays);
 
   const nudges: BudgetNudge[] = [];

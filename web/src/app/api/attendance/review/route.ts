@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { reviewAttendanceEntry } from "@/db/repositories/attendance.repo";
+import { apiErrorResponse, parseJsonBody } from "@/lib/api-response";
 
 const reviewSchema = z.object({
   entryId: z.number().int().positive(),
@@ -8,11 +9,11 @@ const reviewSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const parsed = reviewSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+  try {
+    const data = await parseJsonBody(request, reviewSchema);
+    await reviewAttendanceEntry(data.entryId, data.status);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return apiErrorResponse(err);
   }
-  await reviewAttendanceEntry(parsed.data.entryId, parsed.data.status);
-  return NextResponse.json({ ok: true });
 }

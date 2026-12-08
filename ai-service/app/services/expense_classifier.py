@@ -69,17 +69,24 @@ def _get_model() -> Pipeline:
     return _MODEL
 
 
+def _clamp_confidence(value: float) -> float:
+    return round(max(0.0, min(1.0, float(value))), 2)
+
+
 def classify_expense(merchant: str, note: str = "") -> tuple[str, str, float]:
     """Classify an expense using deterministic merchant rules first, then lightweight TF-IDF NLP."""
     combined = f"{merchant} {note}".lower().strip()
+    if not combined:
+        return "other", "empty_fallback", 0.0
+
     for keyword, category in MERCHANT_RULES.items():
         if keyword in combined:
-            return category, "merchant_rule", 0.98
+            return category, "merchant_rule", _clamp_confidence(0.98)
 
     model = _get_model()
     proba = model.predict_proba([combined])[0]
     classes = model.classes_
     best_idx = int(proba.argmax())
-    confidence = float(proba[best_idx])
+    confidence = _clamp_confidence(float(proba[best_idx]))
     category = str(classes[best_idx]) if confidence >= 0.18 else "other"
-    return category, "nlp_fallback", round(confidence, 2)
+    return category, "nlp_fallback", confidence

@@ -49,6 +49,9 @@ export function computeEqualSplit(
   memberIds: number[]
 ): Array<{ memberId: number; amountInr: number }> {
   if (memberIds.length === 0) return [];
+  if (!Number.isFinite(amountInr) || amountInr <= 0) {
+    return memberIds.map((memberId) => ({ memberId, amountInr: 0 }));
+  }
   const totalPaise = Math.round(amountInr * 100);
   const basePaise = Math.floor(totalPaise / memberIds.length);
   let remainder = totalPaise - basePaise * memberIds.length;

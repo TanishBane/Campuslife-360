@@ -1,13 +1,20 @@
 import { z } from "zod";
 
-export const ExtractedTimetableSlotSchema = z.object({
-  subjectCode: z.string().min(1),
-  subjectName: z.string().min(1),
-  weekday: z.number().int().min(1).max(6),
-  startTime: z.string().regex(/^\d{2}:\d{2}$/),
-  endTime: z.string().regex(/^\d{2}:\d{2}$/),
-  room: z.string().default(""),
-});
+const HHMM_REGEX = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+export const ExtractedTimetableSlotSchema = z
+  .object({
+    subjectCode: z.string().trim().min(1).max(24),
+    subjectName: z.string().trim().min(1).max(120),
+    weekday: z.number().int().min(1).max(6),
+    startTime: z.string().regex(HHMM_REGEX, "Use 24-hour HH:MM format"),
+    endTime: z.string().regex(HHMM_REGEX, "Use 24-hour HH:MM format"),
+    room: z.string().trim().max(40).default(""),
+  })
+  .refine((slot) => slot.endTime > slot.startTime, {
+    message: "endTime must be after startTime",
+    path: ["endTime"],
+  });
 
 export const TimetableExtractionSchema = z.object({
   slots: z.array(ExtractedTimetableSlotSchema).min(1),

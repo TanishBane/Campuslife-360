@@ -13,6 +13,7 @@ import {
   locationSignals,
   mockInterviews,
   resumeAnalyses,
+  savingsGoals,
   splitExpenses,
   splitGroups,
   splitMembers,
@@ -394,6 +395,7 @@ export async function resetAllData(): Promise<void> {
   await db.delete(splitMembers);
   await db.delete(splitGroups);
   await db.delete(expenses);
+  await db.delete(savingsGoals);
   await db.delete(categoryRules);
   await db.delete(categoryLimits);
   await db.delete(budgetProfiles);
@@ -407,11 +409,28 @@ export async function resetAllData(): Promise<void> {
   await db.delete(consentRecords);
 }
 
+let seedPromise: Promise<{ seeded: boolean }> | null = null;
+
 export async function seedDemoData(force = false): Promise<{ seeded: boolean }> {
+  if (seedPromise) {
+    const res = await seedPromise;
+    if (!force) return res;
+  }
+
+  seedPromise = runSeedDemoData(force).finally(() => {
+    seedPromise = null;
+  });
+  return seedPromise;
+}
+
+async function runSeedDemoData(force = false): Promise<{ seeded: boolean }> {
   await ensureDbReady();
 
-  const existingSubjects = await db.select().from(subjects);
-  if (existingSubjects.length > 0 && !force) {
+  const [existingSubjects, existingSettings] = await Promise.all([
+    db.select().from(subjects),
+    db.select().from(studentSettings),
+  ]);
+  if ((existingSubjects.length > 0 || existingSettings.length > 0) && !force) {
     return { seeded: false };
   }
 
@@ -426,14 +445,20 @@ export async function seedDemoData(force = false): Promise<{ seeded: boolean }> 
   // Domain A: Student settings, 5 NM College subjects, timetable slots, and 3 pending suggested entries
   await db.insert(studentSettings).values({
     id: 1,
-    studentName: "Aarav Mehta (Demo)",
+    studentName: "Tanish Sharma (Demo)",
     collegeName: "NM College & SVKM Campus, Vile Parle, Mumbai",
+    branch: "B.Sc. AI & Data Analytics",
+    semester: "Semester VI (TY)",
     attendanceThreshold: 75,
     campusLat: 19.1032,
     campusLng: 72.8369,
     campusRadiusMeters: 250,
     simulateCampusPresence: false,
     demoDayOffset: 0,
+    notifyAttendanceRisk: true,
+    notifyEodReview: true,
+    notifyBudgetNudges: true,
+    notifySplitReminders: true,
   });
 
   const insertedSubjects = await db
@@ -536,30 +561,30 @@ export async function seedDemoData(force = false): Promise<{ seeded: boolean }> 
   });
 
   await db.insert(categoryLimits).values([
-    { category: "canteen", monthlyLimitInr: 1800 },
+    { category: "food", monthlyLimitInr: 2600 },
     { category: "commute", monthlyLimitInr: 1200 },
-    { category: "cafe", monthlyLimitInr: 1000 },
-    { category: "subscriptions", monthlyLimitInr: 600 },
-    { category: "stationery", monthlyLimitInr: 500 },
-    { category: "fest", monthlyLimitInr: 800 },
-    { category: "other", monthlyLimitInr: 600 },
+    { category: "shopping", monthlyLimitInr: 900 },
+    { category: "entertainment", monthlyLimitInr: 1100 },
+    { category: "education", monthlyLimitInr: 700 },
+    { category: "personal", monthlyLimitInr: 600 },
   ]);
 
   await db.insert(categoryRules).values([
-    { keyword: "nm canteen", category: "canteen", createdFromCorrection: false },
-    { keyword: "anand stall", category: "canteen", createdFromCorrection: false },
+    { keyword: "nm canteen", category: "food", createdFromCorrection: false },
+    { keyword: "anand stall", category: "food", createdFromCorrection: false },
+    { keyword: "third wave", category: "food", createdFromCorrection: false },
     { keyword: "best bus", category: "commute", createdFromCorrection: false },
     { keyword: "western railway", category: "commute", createdFromCorrection: false },
-    { keyword: "third wave", category: "cafe", createdFromCorrection: false },
-    { keyword: "spotify", category: "subscriptions", createdFromCorrection: false },
-    { keyword: "xerox", category: "stationery", createdFromCorrection: false },
+    { keyword: "spotify", category: "entertainment", createdFromCorrection: false },
+    { keyword: "xerox", category: "education", createdFromCorrection: false },
+    { keyword: "amazon", category: "shopping", createdFromCorrection: false },
   ]);
 
   await db.insert(expenses).values([
     {
       amountInr: 85,
       merchant: "NM Canteen",
-      category: "canteen",
+      category: "food",
       source: "demo",
       occurredAt: nowIso,
       redactedSummary: "Masala dosa & chai (Demo)",
@@ -577,7 +602,7 @@ export async function seedDemoData(force = false): Promise<{ seeded: boolean }> 
     {
       amountInr: 240,
       merchant: "Third Wave Coffee",
-      category: "cafe",
+      category: "food",
       source: "demo",
       occurredAt: nowIso,
       redactedSummary: "Project prep coffee (Demo)",
@@ -586,11 +611,39 @@ export async function seedDemoData(force = false): Promise<{ seeded: boolean }> 
     {
       amountInr: 119,
       merchant: "Spotify Student",
-      category: "subscriptions",
+      category: "entertainment",
       source: "demo",
       occurredAt: nowIso,
       redactedSummary: "Monthly plan (Demo)",
       isDemo: true,
+    },
+    {
+      amountInr: 180,
+      merchant: "SVKM Xerox & Binding",
+      category: "education",
+      source: "demo",
+      occurredAt: nowIso,
+      redactedSummary: "ML lab journal printout (Demo)",
+      isDemo: true,
+    },
+  ]);
+
+  await db.insert(savingsGoals).values([
+    {
+      label: "Laptop SSD & RAM Upgrade (Demo)",
+      targetInr: 6000,
+      savedInr: 3200,
+      targetDate: "2027-02-15",
+      isDemo: true,
+      createdAt: nowIso,
+    },
+    {
+      label: "Post-Exam Konkan Trip Fund (Demo)",
+      targetInr: 5000,
+      savedInr: 1800,
+      targetDate: "2027-04-01",
+      isDemo: true,
+      createdAt: nowIso,
     },
   ]);
 
@@ -605,7 +658,7 @@ export async function seedDemoData(force = false): Promise<{ seeded: boolean }> 
   const canteenMembers = await db
     .insert(splitMembers)
     .values([
-      { groupId: groups[0].id, name: "Aarav (You)", upiId: "aarav.demo@okaxis", isCurrentUser: true },
+      { groupId: groups[0].id, name: "Tanish (You)", upiId: "tanish.demo@okaxis", isCurrentUser: true },
       { groupId: groups[0].id, name: "Riya", upiId: "riya.demo@okicici", isCurrentUser: false },
       { groupId: groups[0].id, name: "Kabir", upiId: "kabir.demo@oksbi", isCurrentUser: false },
     ])
@@ -629,11 +682,43 @@ export async function seedDemoData(force = false): Promise<{ seeded: boolean }> 
     { expenseId: canteenExp[0].id, memberId: canteenMembers[2].id, itemLabel: "Equal share", amountInr: 120 },
   ]);
 
+  const festMembers = await db
+    .insert(splitMembers)
+    .values([
+      { groupId: groups[1].id, name: "Tanish (You)", upiId: "tanish.demo@okaxis", isCurrentUser: true },
+      { groupId: groups[1].id, name: "Meera", upiId: "meera.demo@okhdfcbank", isCurrentUser: false },
+      { groupId: groups[1].id, name: "Dev", upiId: "dev.demo@oksbi", isCurrentUser: false },
+      { groupId: groups[1].id, name: "Ananya", upiId: "", isCurrentUser: false },
+    ])
+    .returning();
+
+  const festExp = await db
+    .insert(splitExpenses)
+    .values({
+      groupId: groups[1].id,
+      title: "Stage Banners & Hackathon Badges",
+      paidByMemberId: festMembers[0].id,
+      amountInr: 1200,
+      splitMode: "equal",
+      createdAt: nowIso,
+    })
+    .returning();
+
+  await db.insert(splitShares).values(
+    festMembers.map((m) => ({
+      expenseId: festExp[0].id,
+      memberId: m.id,
+      itemLabel: "Equal share",
+      amountInr: 300,
+    }))
+  );
+
   // Domain C: Career Profile + 26 Demo InternHub Listings
   await db.insert(careerProfiles).values({
     id: 1,
     headline: "B.Sc. AI & Data Analytics (TY) • NM College, Mumbai",
     skillsJson: JSON.stringify(["Python", "SQL", "TypeScript", "React", "Scikit-learn", "FastAPI", "Pandas"]),
+    interestsJson: JSON.stringify(["Applied ML", "Data Engineering", "FinTech Analytics", "Product Engineering"]),
     projectsJson: JSON.stringify([
       {
         title: "Mumbai Transit Delay Predictor (Demo)",
@@ -645,7 +730,7 @@ export async function seedDemoData(force = false): Promise<{ seeded: boolean }> 
       },
     ]),
     resumeText:
-      "Aarav Mehta - B.Sc. AI & Data Analytics, NM College Mumbai. Skills: Python, SQL, Pandas, Scikit-learn, React, TypeScript. Built Mumbai Transit Delay Predictor using Python and scikit-learn on 12,000 synthetic rows. Led 4-member SVKM hackathon team.",
+      "Tanish Sharma - B.Sc. AI & Data Analytics, NM College Mumbai. Skills: Python, SQL, Pandas, Scikit-learn, React, TypeScript. Built Mumbai Transit Delay Predictor using Python and scikit-learn on 12,000 synthetic rows. Led 4-member SVKM hackathon team.",
     shareHeadline: true,
     shareSkills: true,
     shareProjects: true,
@@ -653,20 +738,41 @@ export async function seedDemoData(force = false): Promise<{ seeded: boolean }> 
   });
 
   await db.insert(internshipListings).values(
-    DEMO_LISTINGS.map((item) => ({
-      title: item.title,
-      company: item.company,
-      companyDomain: item.companyDomain,
-      contactEmail: item.contactEmail,
-      location: item.location,
-      stipendInr: item.stipendInr,
-      stipendLabel: item.stipendLabel,
-      requiresFee: item.requiresFee,
-      skillsJson: JSON.stringify(item.skills),
-      description: item.description,
-      riskFlagsJson: JSON.stringify(item.riskFlags),
-      isDemo: true,
-    }))
+    DEMO_LISTINGS.map((item, idx) => {
+      const workMode = item.location.toLowerCase().includes("remote") || item.location.toLowerCase().includes("phone")
+        ? "Remote"
+        : item.location.toLowerCase().includes("hybrid")
+          ? "Hybrid"
+          : "On-site";
+      const verificationState =
+        item.riskFlags.length > 0
+          ? "flagged_for_review"
+          : idx % 5 === 0
+            ? "additional_verified"
+            : idx % 7 === 0
+              ? "verification_pending"
+              : "basic_checked";
+      return {
+        title: item.title,
+        company: item.company,
+        companyDomain: item.companyDomain,
+        contactEmail: item.contactEmail,
+        recruiterName: `Talent Team • ${item.company.replace(" (Demo)", "")}`,
+        location: item.location,
+        workMode,
+        durationLabel: idx % 3 === 0 ? "6 months" : "3 months",
+        stipendInr: item.stipendInr,
+        stipendLabel: item.stipendLabel,
+        requiresFee: item.requiresFee,
+        eligibility: "SY / TY B.Sc. AI, CS, IT, B.Tech or Data Science students",
+        deadline: `2026-12-${String(18 + (idx % 12)).padStart(2, "0")}`,
+        verificationState,
+        skillsJson: JSON.stringify(item.skills),
+        description: item.description,
+        riskFlagsJson: JSON.stringify(item.riskFlags),
+        isDemo: true,
+      };
+    })
   );
 
   // Domain D: Consent Defaults

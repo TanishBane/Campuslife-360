@@ -1,6 +1,7 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
+import { useQuery } from "@tanstack/react-query";
 import {
   Briefcase,
   CalendarCheck,
@@ -17,47 +18,190 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { DemoModeDrawer } from "@/components/layout/DemoModeDrawer";
+import { NotificationsPopover } from "@/components/layout/NotificationsPopover";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
-import { DemoDataBadge } from "@/components/shared/Badges";
+import { ProfileAvatar } from "@/components/shared/ProfileAvatar";
+import type { DashboardData } from "@/db/repositories/dashboard.repo";
 import { cn } from "@/lib/utils";
 
-const PRIMARY_NAV = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/attendance", label: "Attendance", icon: CalendarCheck },
-  { href: "/split", label: "Split", icon: Users },
-  { href: "/coach", label: "UPI Coach", icon: Wallet },
+const CORE_NAV = [
+  { href: "/", label: "Home", mobileLabel: "Home", icon: Home },
+  { href: "/attendance", label: "Smart Attendance", mobileLabel: "Attend", icon: CalendarCheck },
+  { href: "/coach", label: "Smart UPI Coach", mobileLabel: "Coach", icon: Wallet },
+  { href: "/split", label: "Campus Split", mobileLabel: "Split", icon: Users },
 ];
 
-const SECONDARY_NAV = [
+const GROWTH_NAV = [
   { href: "/career", label: "AI Career Lab", icon: FileSearch },
-  { href: "/internhub", label: "InternHub", icon: Briefcase },
-  { href: "/privacy", label: "Privacy Center", icon: ShieldCheck },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/internhub", label: "Verified InternHub", icon: Briefcase },
 ];
+
+const SYSTEM_NAV = [
+  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/privacy", label: "Privacy Center", icon: ShieldCheck },
+];
+
+interface BreadcrumbItem {
+  label: string;
+  href?: string;
+}
+
+function getRouteMeta(pathname: string): {
+  title: string;
+  breadcrumbs: BreadcrumbItem[];
+  quickAction?: { label: string; href: string };
+} {
+  if (pathname === "/") {
+    return {
+      title: "Command Centre",
+      breadcrumbs: [{ label: "Home" }],
+    };
+  }
+  if (pathname === "/attendance") {
+    return {
+      title: "Smart Attendance",
+      breadcrumbs: [{ label: "Home", href: "/" }, { label: "Attendance" }],
+      quickAction: { label: "Timetable", href: "/attendance/timetable" },
+    };
+  }
+  if (pathname === "/attendance/timetable") {
+    return {
+      title: "Weekly Timetable",
+      breadcrumbs: [
+        { label: "Home", href: "/" },
+        { label: "Attendance", href: "/attendance" },
+        { label: "Timetable" },
+      ],
+    };
+  }
+  if (pathname === "/attendance/history") {
+    return {
+      title: "Attendance History",
+      breadcrumbs: [
+        { label: "Home", href: "/" },
+        { label: "Attendance", href: "/attendance" },
+        { label: "History" },
+      ],
+    };
+  }
+  if (pathname === "/coach") {
+    return {
+      title: "Smart UPI Coach",
+      breadcrumbs: [{ label: "Home", href: "/" }, { label: "UPI Coach" }],
+    };
+  }
+  if (pathname === "/split") {
+    return {
+      title: "Campus Split",
+      breadcrumbs: [{ label: "Home", href: "/" }, { label: "Campus Split" }],
+    };
+  }
+  if (pathname === "/career") {
+    return {
+      title: "AI Career Lab",
+      breadcrumbs: [{ label: "Home", href: "/" }, { label: "Career Lab" }],
+    };
+  }
+  if (pathname === "/internhub") {
+    return {
+      title: "Verified InternHub",
+      breadcrumbs: [{ label: "Home", href: "/" }, { label: "InternHub" }],
+    };
+  }
+  if (pathname.startsWith("/internhub/")) {
+    return {
+      title: "Internship Details",
+      breadcrumbs: [
+        { label: "Home", href: "/" },
+        { label: "InternHub", href: "/internhub" },
+        { label: "Listing" },
+      ],
+    };
+  }
+  if (pathname === "/privacy") {
+    return {
+      title: "Privacy Center",
+      breadcrumbs: [
+        { label: "Home", href: "/" },
+        { label: "Settings", href: "/settings" },
+        { label: "Privacy" },
+      ],
+    };
+  }
+  if (pathname === "/settings") {
+    return {
+      title: "Settings",
+      breadcrumbs: [{ label: "Home", href: "/" }, { label: "Settings" }],
+      quickAction: { label: "Privacy", href: "/privacy" },
+    };
+  }
+  return {
+    title: "CampusLife 360",
+    breadcrumbs: [{ label: "Home", href: "/" }],
+  };
+}
+
+function isRouteActive(pathname: string, href: string) {
+  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
+  const { data: dashboardData } = useQuery<DashboardData | null>({
+    queryKey: ["dashboard-summary"],
+    queryFn: async () => {
+      try {
+        const res = await fetch("/api/dashboard");
+        if (!res.ok) return null;
+        return res.json();
+      } catch {
+        return null;
+      }
+    },
+    retry: false,
+  });
+
+  const shortName = dashboardData?.profile?.name || "Tanish";
+  const fullName =
+    dashboardData?.profile?.fullName?.replace(/\s*\(Demo\)\s*/i, "").trim() || "Tanish Sharma";
+  const branchLabel = dashboardData?.profile?.branch || "NM College · Demo";
+
+  const meta = getRouteMeta(pathname);
+  const moreNavItems = [...GROWTH_NAV, ...SYSTEM_NAV];
+  const moreActive = moreNavItems.some((item) => isRouteActive(pathname, item.href));
+
   return (
     <div className="min-h-dvh bg-[var(--bg-base)] text-[var(--text-primary)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-[var(--accent-bg)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--accent-fg)]"
+      >
+        Skip to main content
+      </a>
+
       {/* Desktop Collapsible Sidebar */}
       <aside
+        aria-label="Desktop sidebar"
         className={cn(
-          "fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-card)] lg:flex",
-          collapsed ? "w-20" : "w-64"
+          "fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-card)] transition-[width] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] lg:flex",
+          collapsed ? "w-[72px]" : "w-60"
         )}
       >
-        <div className="flex h-16 items-center justify-between border-b border-[var(--border-subtle)] px-4">
-          <Link href="/" className="flex items-center gap-2.5 overflow-hidden">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-bg)] font-display text-sm font-medium text-[var(--accent-fg)]">
+        <div className="flex h-14 items-center justify-between border-b border-[var(--border-subtle)] px-3">
+          <Link
+            href="/"
+            className="flex min-h-10 items-center gap-2.5 overflow-hidden rounded-lg px-1"
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-bg)] font-display text-xs font-bold tracking-tight text-[var(--accent-fg)]">
               360
             </span>
             {!collapsed && (
-              <span className="truncate font-display text-base font-bold tracking-tight">
+              <span className="truncate font-display text-sm font-semibold tracking-tight">
                 CampusLife 360
               </span>
             )}
@@ -66,7 +210,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             type="button"
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--bg-muted)]"
+            aria-expanded={!collapsed}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
           >
             {collapsed ? (
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -76,94 +221,181 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <nav aria-label="Main navigation" className="flex-1 space-y-1 p-3">
-          {[...PRIMARY_NAV, ...SECONDARY_NAV].map((item) => {
-            const active =
-              item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]",
-                  active
-                    ? "bg-[var(--bg-muted)] text-[var(--text-primary)]"
-                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
-                )}
-              >
-                <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-                {!collapsed && <span className="truncate">{item.label}</span>}
-              </Link>
-            );
-          })}
+        <nav aria-label="Main navigation" className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4">
+          {[
+            { label: "Workspace", items: CORE_NAV },
+            { label: "Career", items: GROWTH_NAV },
+            { label: "Preferences", items: SYSTEM_NAV },
+          ].map((group) => (
+            <div key={group.label}>
+              {!collapsed && (
+                <div className="mb-1.5 px-2.5 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--text-tertiary)]">
+                  {group.label}
+                </div>
+              )}
+              <div className="space-y-0.5">
+                {group.items.map((item) => {
+                  const active = isRouteActive(pathname, item.href);
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      title={collapsed ? item.label : undefined}
+                      className={cn(
+                        "relative flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors duration-150",
+                        collapsed && "justify-center px-0",
+                        active
+                          ? "bg-[var(--bg-muted)] font-medium text-[var(--text-primary)]"
+                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]/60 hover:text-[var(--text-primary)]"
+                      )}
+                    >
+                      {active && !collapsed && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute top-2 bottom-2 left-0 w-0.5 rounded-r bg-[var(--accent-bg)]"
+                        />
+                      )}
+                      <Icon
+                        className={cn(
+                          "h-4 w-4 shrink-0",
+                          active ? "text-[var(--accent-bg)]" : "text-[var(--text-secondary)]"
+                        )}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      {!collapsed && <span className="truncate">{item.label}</span>}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
-        {!collapsed && (
-          <div className="border-t border-[var(--border-subtle)] p-4">
-            <div className="rounded-lg bg-[var(--bg-muted)] p-3 text-xs text-[var(--text-secondary)]">
-              <div className="font-medium text-[var(--text-primary)]">Demo login</div>
-              <p className="mt-1">NM College · Local SQLite</p>
-            </div>
-          </div>
-        )}
+        <div className="border-t border-[var(--border-subtle)] p-2.5">
+          <Link
+            href="/settings"
+            className={cn(
+              "flex min-h-10 items-center gap-2.5 rounded-lg p-1.5 transition-colors hover:bg-[var(--bg-muted)]",
+              collapsed && "justify-center"
+            )}
+          >
+            <ProfileAvatar className="h-8 w-8" />
+            {!collapsed && (
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-xs font-medium text-[var(--text-primary)]">
+                  {fullName}
+                </div>
+                <div className="truncate text-[11px] text-[var(--text-tertiary)]">
+                  {branchLabel}
+                </div>
+              </div>
+            )}
+          </Link>
+        </div>
       </aside>
 
       {/* Main Content Area */}
       <div
         className={cn(
-          "flex min-h-dvh flex-col pb-20 lg:pb-0",
-          collapsed ? "lg:pl-20" : "lg:pl-64"
+          "flex min-h-dvh flex-col pb-24 transition-[padding-left] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] lg:pb-0",
+          collapsed ? "lg:pl-[72px]" : "lg:pl-60"
         )}
       >
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-base)] px-4 lg:px-8">
-          <div className="flex items-center gap-2.5">
-            <Link href="/" className="flex items-center gap-2 lg:hidden">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent-bg)] font-display text-xs font-medium text-[var(--accent-fg)]">
+        {/* Clean Contextual Top Bar */}
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/90 px-4 backdrop-blur-sm lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <Link
+              href="/"
+              aria-label="CampusLife 360 Home"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-lg lg:hidden"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--accent-bg)] font-display text-xs font-bold text-[var(--accent-fg)]">
                 360
               </span>
-              <span className="font-display text-base font-medium">
-                CampusLife 360
-              </span>
             </Link>
-            <DemoDataBadge className="hidden sm:inline-flex" />
+
+            <div className="min-w-0">
+              <nav aria-label="Breadcrumb" className="hidden items-center gap-1.5 text-xs text-[var(--text-secondary)] sm:flex">
+                {meta.breadcrumbs.map((crumb, idx) => (
+                  <Fragment key={crumb.label}>
+                    {idx > 0 && <span aria-hidden="true">/</span>}
+                    {crumb.href ? (
+                      <Link
+                        href={crumb.href}
+                        className="transition-colors hover:text-[var(--text-primary)]"
+                      >
+                        {crumb.label}
+                      </Link>
+                    ) : (
+                      <span className="font-medium text-[var(--text-primary)]">{crumb.label}</span>
+                    )}
+                  </Fragment>
+                ))}
+              </nav>
+              <div className="truncate font-display text-sm font-semibold text-[var(--text-primary)] sm:hidden">
+                {meta.title}
+              </div>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="hidden text-xs text-[var(--text-secondary)] md:inline-flex">
-              Demo Login: Aarav M.
-            </span>
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {meta.quickAction && (
+              <Link
+                href={meta.quickAction.href}
+                className="hidden min-h-9 items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-muted)] sm:inline-flex"
+              >
+                {meta.quickAction.label}
+              </Link>
+            )}
+
+            <NotificationsPopover />
             <ThemeToggle />
             <DemoModeDrawer />
+
+            <Link
+              href="/settings"
+              aria-label="Open student profile and settings"
+              className="hidden min-h-11 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] pr-3 pl-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-muted)] md:inline-flex"
+            >
+              <ProfileAvatar className="h-7 w-7" />
+              <span className="max-w-24 truncate">{shortName}</span>
+            </Link>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 lg:px-8 lg:py-7">
+        <main
+          id="main-content"
+          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+        >
           {children}
         </main>
       </div>
 
-      {/* Mobile Bottom Tab Bar */}
+      {/* Mobile Bottom Navigation (360px ergonomic 5-column grid, >=44x44px touch targets) */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[var(--border-subtle)] bg-[var(--bg-card)] px-1 py-1 lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 gap-1 border-t border-[var(--border-subtle)] bg-[var(--bg-card)]/95 px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur-sm lg:hidden"
       >
-        {PRIMARY_NAV.map((item) => {
-          const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+        {CORE_NAV.map((item) => {
+          const active = isRouteActive(pathname, item.href);
           const Icon = item.icon;
           return (
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-h-11 min-w-14 flex-col items-center justify-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]",
+                "flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[11px] font-medium transition-colors",
                 active
-                  ? "bg-[var(--accent-soft)] text-[var(--accent-soft-fg)]"
-                  : "text-[var(--text-secondary)]"
+                  ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-soft-fg)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               )}
             >
-              <Icon className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              <span>{item.label}</span>
+              <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="truncate">{item.mobileLabel}</span>
             </Link>
           );
         })}
@@ -173,44 +405,58 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               aria-label="Open more sections"
+              aria-expanded={moreOpen}
               className={cn(
-                "flex min-h-11 min-w-14 flex-col items-center justify-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]",
-                SECONDARY_NAV.some((s) => pathname.startsWith(s.href)) &&
-                  "bg-[var(--accent-soft)] text-[var(--accent-soft-fg)] font-semibold"
+                "flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[11px] font-medium transition-colors",
+                moreActive
+                  ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-soft-fg)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               )}
             >
-              <Menu className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              <Menu className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>More</span>
             </button>
           </Dialog.Trigger>
           <Dialog.Portal>
             <Dialog.Overlay className="fixed inset-0 z-50 bg-black/55" />
-            <Dialog.Content className="fixed inset-x-4 bottom-20 z-50 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <Dialog.Title className="font-display text-base font-medium">
-                  Career, InternHub &amp; Privacy
-                </Dialog.Title>
+            <Dialog.Content className="fixed inset-x-3 bottom-20 z-50 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-card)] p-4 shadow-[var(--shadow-popover)]">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div>
+                  <Dialog.Title className="font-display text-sm font-semibold">
+                    Career &amp; Preferences
+                  </Dialog.Title>
+                  <Dialog.Description className="text-xs text-[var(--text-secondary)]">
+                    Additional CampusLife 360 modules
+                  </Dialog.Description>
+                </div>
                 <Dialog.Close asChild>
                   <button
                     type="button"
                     aria-label="Close menu"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--bg-muted)]"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
                   >
-                    <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 </Dialog.Close>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                {SECONDARY_NAV.map((item) => {
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {moreNavItems.map((item) => {
                   const Icon = item.icon;
+                  const active = isRouteActive(pathname, item.href);
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
                       onClick={() => setMoreOpen(false)}
-                      className="flex min-h-12 items-center gap-2 rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-sm font-medium transition-colors duration-150 hover:bg-[var(--bg-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]"
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-12 items-center gap-3 rounded-lg border px-3.5 py-2.5 text-sm font-medium transition-colors",
+                        active
+                          ? "border-[var(--accent-bg)]/30 bg-[var(--accent-soft)] text-[var(--accent-soft-fg)]"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-muted)]"
+                      )}
                     >
-                      <Icon className="h-4 w-4 text-[var(--text-secondary)]" strokeWidth={1.5} aria-hidden="true" />
+                      <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                       <span>{item.label}</span>
                     </Link>
                   );

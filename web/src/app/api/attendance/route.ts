@@ -4,10 +4,15 @@ import {
   getAttendanceDashboard,
   updateThreshold,
 } from "@/db/repositories/attendance.repo";
+import { apiErrorResponse, parseJsonBody } from "@/lib/api-response";
 
 export async function GET() {
-  const data = await getAttendanceDashboard();
-  return NextResponse.json(data);
+  try {
+    const data = await getAttendanceDashboard();
+    return NextResponse.json(data);
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }
 
 const thresholdSchema = z.object({
@@ -15,11 +20,11 @@ const thresholdSchema = z.object({
 });
 
 export async function PATCH(request: NextRequest) {
-  const body = await request.json();
-  const parsed = thresholdSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+  try {
+    const data = await parseJsonBody(request, thresholdSchema);
+    await updateThreshold(data.threshold);
+    return NextResponse.json(await getAttendanceDashboard());
+  } catch (err) {
+    return apiErrorResponse(err);
   }
-  await updateThreshold(parsed.data.threshold);
-  return NextResponse.json(await getAttendanceDashboard());
 }

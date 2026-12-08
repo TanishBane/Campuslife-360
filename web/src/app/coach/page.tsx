@@ -1,38 +1,38 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileSpreadsheet, MessageSquareText, Plus, ShieldCheck, Sparkles, Wallet } from "lucide-react";
-import { useState } from "react";
 import {
-  Bar,
-  BarChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { DemoDataBadge } from "@/components/shared/Badges";
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Plus,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import { useState } from "react";
+import { BudgetPlanCard } from "@/components/coach/BudgetPlanCard";
+import { ExpenseEntryForm, QuickAddDrawer } from "@/components/coach/ExpenseEntryPanel";
+import { RecentExpensesList } from "@/components/coach/RecentExpensesList";
+import { SavingsGoalsCard } from "@/components/coach/SavingsGoalsCard";
+import { SpendBreakdownChart } from "@/components/coach/SpendBreakdownChart";
+import {
+  Card,
+  DemoDataBadge,
+  SectionHeader,
+  SkeletonCard,
+  StatusPill,
+} from "@/components/shared";
 import type { CoachDashboardData } from "@/db/repositories/coach.repo";
-import { EXPENSE_CATEGORIES, type ExpenseCategory } from "@/lib/domain/budget-nudges";
-
-const SAMPLE_SMS =
-  "Rs. 165.00 debited from A/c XX4821 on 08-12-26 to Anand Stall Vada Pav via UPI Ref 789012. Avl Bal Rs. 6,410.00";
+import type { CoachCategory } from "@/lib/domain/budget-nudges";
 
 export default function CoachPage() {
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<"manual" | "sms" | "csv">("manual");
-  const [merchant, setMerchant] = useState("");
-  const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState("auto");
-  const [smsText, setSmsText] = useState("");
-  const [csvText, setCsvText] = useState("NM Canteen, 75, canteen\nBEST Bus, 25, commute");
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const [allowanceEdit, setAllowanceEdit] = useState<string | null>(null);
-  const [fixedEdit, setFixedEdit] = useState<string | null>(null);
-  const [savingsEdit, setSavingsEdit] = useState<string | null>(null);
-
-  const { data, isLoading } = useQuery<CoachDashboardData>({
+  const { data, isLoading, isError, refetch } = useQuery<CoachDashboardData>({
     queryKey: ["coach-dashboard"],
     queryFn: async () => {
       const res = await fetch("/api/coach");
@@ -48,329 +48,301 @@ export default function CoachPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Action failed");
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(typeof json?.error === "string" ? json.error : "Could not save update");
+      }
       return json as CoachDashboardData;
     },
     onSuccess: (next) => {
       setErrorMsg(null);
       queryClient.setQueryData(["coach-dashboard"], next);
     },
-    onError: (err: Error) => setErrorMsg(err.message),
+    onError: (err: Error) => {
+      setErrorMsg(err.message);
+    },
   });
 
-  if (isLoading || !data) {
-    return <div className="h-64 animate-pulse rounded-3xl bg-[var(--bg-card)]" />;
+  if (isLoading) {
+    return (
+      <div className="space-y-6" aria-busy="true" aria-label="Loading Smart UPI Coach">
+        <SkeletonCard hasHeader hasMetric lines={2} />
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <SkeletonCard hasHeader lines={4} />
+          </div>
+          <SkeletonCard hasHeader lines={4} />
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <SkeletonCard hasHeader lines={4} />
+          <SkeletonCard hasHeader lines={4} />
+        </div>
+      </div>
+    );
   }
+
+  if (isError || !data) {
+    return (
+      <Card className="p-8 text-center">
+        <AlertCircle
+          className="mx-auto h-7 w-7 text-rose-600 dark:text-[#FB7185]"
+          aria-hidden="true"
+        />
+        <h1 className="mt-3 font-display text-xl font-semibold">Could not load Smart UPI Coach</h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+          There was an issue fetching your local spending plan and entries.
+        </p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--accent-bg)] px-4 py-2 text-sm font-semibold text-[var(--accent-fg)]"
+        >
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          Try Again
+        </button>
+      </Card>
+    );
+  }
+
+  const runMutation = async (payload: Record<string, unknown>) => {
+    await mutation.mutateAsync(payload);
+  };
 
   return (
     <div className="space-y-6">
-      {/* Safe-to-Spend Hero */}
-      <section className="glass-card rounded-3xl p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
+      {/* Safe-to-Spend Command Card */}
+      <Card className="p-5 sm:p-6 space-y-5">
+        <SectionHeader
+          as="h1"
+          eyebrow="Personal Finance"
+          title="Smart UPI Coach"
+          description="Daily Safe-to-Spend calculated from your monthly allowance, fixed commitments, and savings goal."
+          badge={
             <div className="flex flex-wrap items-center gap-2">
               <DemoDataBadge />
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-muted)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1 rounded-md bg-[var(--bg-muted)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 Manual / CSV / Redacted SMS only — no automatic bank access
               </span>
             </div>
-            <h1 className="mt-2.5 font-display text-2xl font-bold tracking-tight sm:text-3xl">
-              Smart UPI Coach
-            </h1>
+          }
+          action={
+            <button
+              type="button"
+              onClick={() => setQuickAddOpen(true)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--accent-bg)] px-4 py-2 text-sm font-semibold text-[var(--accent-fg)] transition-opacity hover:opacity-90"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Quick Add
+            </button>
+          }
+        />
+
+        {/* Editorial Fintech Split: Primary Safe-to-Spend + Breakdown Metrics */}
+        <div className="grid gap-4 border-t border-[var(--border-subtle)] pt-5 lg:grid-cols-12">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] p-4 lg:col-span-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                Safe-to-Spend Today ({data.summary.remainingDays}d left in {data.profile.monthKey})
+              </span>
+              <StatusPill
+                status={
+                  data.summary.safeToSpendTodayInr > 150
+                    ? "safe"
+                    : data.summary.safeToSpendTodayInr > 0
+                      ? "watch"
+                      : "danger"
+                }
+                label={
+                  data.summary.safeToSpendTodayInr > 150
+                    ? "On pace"
+                    : data.summary.safeToSpendTodayInr > 0
+                      ? "Tight"
+                      : "Depleted"
+                }
+              />
+            </div>
+            <div className="mt-2 font-display text-3xl font-bold tabular-nums text-[var(--text-primary)] sm:text-4xl">
+              ₹{data.summary.safeToSpendTodayInr.toLocaleString("en-IN")}
+              <span className="ml-1 font-sans text-sm font-normal text-[var(--text-secondary)]">
+                / day
+              </span>
+            </div>
+            <p className="mt-2 text-xs tabular-nums text-[var(--text-secondary)]">
+              ₹{data.summary.remainingMonthInr.toLocaleString("en-IN")} remaining pool ÷{" "}
+              {data.summary.remainingDays} days
+            </p>
           </div>
 
-          <div className="rounded-2xl bg-[var(--accent-soft)] px-5 py-3 text-right">
-            <div className="text-xs font-medium text-[var(--accent-soft-fg)]">
-              Safe-to-Spend Today ({data.summary.remainingDays}d left)
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:col-span-7">
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3.5">
+              <div className="text-xs text-[var(--text-secondary)]">Allowance</div>
+              <div className="mt-1 font-display text-xl font-semibold tabular-nums">
+                ₹{data.profile.monthlyAllowanceInr.toLocaleString("en-IN")}
+              </div>
             </div>
-            <div className="font-display text-3xl font-bold tabular-nums text-[var(--accent-soft-fg)]">
-              ₹{data.summary.safeToSpendTodayInr.toLocaleString("en-IN")}
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3.5">
+              <div className="text-xs text-[var(--text-secondary)]">Fixed costs</div>
+              <div className="mt-1 font-display text-xl font-semibold tabular-nums">
+                ₹{data.profile.fixedCostsInr.toLocaleString("en-IN")}
+              </div>
+            </div>
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3.5">
+              <div className="text-xs text-[var(--text-secondary)]">Spent this month</div>
+              <div className="mt-1 font-display text-xl font-semibold tabular-nums">
+                ₹{data.summary.spentTotalInr.toLocaleString("en-IN")}
+              </div>
+            </div>
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3.5">
+              <div className="text-xs text-[var(--text-secondary)]">Savings target</div>
+              <div className="mt-1 font-display text-xl font-semibold tabular-nums text-emerald-700 dark:text-[#34D399]">
+                ₹{data.profile.savingsGoalInr.toLocaleString("en-IN")}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Nudges */}
-        <div className="mt-5 space-y-2">
-          {data.summary.nudges.map((n) => (
+        {/* Actionable Insights & Nudges */}
+        <div className="grid gap-3 md:grid-cols-2">
+          {data.insights.map((ins) => (
             <div
-              key={n.id}
-              className={`flex items-center gap-2.5 rounded-2xl border p-3.5 text-xs font-medium ${
-                n.tone === "warn"
-                  ? "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-[#fb7185]"
-                  : n.tone === "info"
-                    ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-[#fbbf24]"
-                    : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-[#34d399]"
-              }`}
+              key={ins.id}
+              className="flex items-start gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3.5 text-xs"
             >
-              <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{n.message}</span>
+              <StatusPill
+                status={
+                  ins.tone === "warn" ? "watch" : ins.tone === "positive" ? "safe" : "info"
+                }
+                label={
+                  ins.tone === "warn" ? "Watch" : ins.tone === "positive" ? "Pace" : "Insight"
+                }
+              />
+              <div className="min-w-0">
+                <div className="font-semibold text-[var(--text-primary)]">{ins.title}</div>
+                <p className="mt-0.5 leading-relaxed text-[var(--text-secondary)]">{ins.detail}</p>
+              </div>
             </div>
           ))}
         </div>
-      </section>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Expense Entry (Manual / SMS / CSV) */}
-        <section className="glass-card rounded-3xl p-6 space-y-4 lg:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-lg font-bold">Log Expense</h2>
-            <div className="flex gap-1 rounded-xl bg-[var(--bg-muted)] p-1">
-              {(
-                [
-                  ["manual", "Manual", Plus],
-                  ["sms", "Paste SMS", MessageSquareText],
-                  ["csv", "CSV Import", FileSpreadsheet],
-                ] as const
-              ).map(([id, label, Icon]) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setTab(id)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold ${
-                    tab === id
-                      ? "bg-[var(--accent-bg)] text-[var(--accent-fg)]"
-                      : "text-[var(--text-secondary)]"
+        {data.summary.nudges.length > 0 && (
+          <div className="space-y-2">
+            {data.summary.nudges.map((n) => {
+              const Icon =
+                n.tone === "warn"
+                  ? ShieldAlert
+                  : n.tone === "info"
+                    ? AlertTriangle
+                    : n.tone === "positive"
+                      ? CheckCircle2
+                      : Sparkles;
+              const label =
+                n.tone === "warn" ? "Over limit" : n.tone === "info" ? "Watch" : "On track";
+
+              return (
+                <div
+                  key={n.id}
+                  className={`flex items-start gap-2.5 rounded-lg border p-3 text-xs font-medium ${
+                    n.tone === "warn"
+                      ? "border-rose-600/25 bg-rose-500/10 text-rose-800 dark:text-[#FB7185]"
+                      : n.tone === "info"
+                        ? "border-amber-600/25 bg-amber-500/10 text-amber-800 dark:text-[#FBBF24]"
+                        : "border-emerald-600/25 bg-emerald-500/10 text-emerald-800 dark:text-[#34D399]"
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {tab === "manual" && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const amt = Number(amount);
-                if (!merchant.trim() || !Number.isFinite(amt) || amt <= 0) return;
-                mutation.mutate({
-                  action: "add_manual",
-                  merchant,
-                  amountInr: amt,
-                  category,
-                });
-                setMerchant("");
-                setAmount("");
-              }}
-              className="grid gap-3 sm:grid-cols-4"
-            >
-              <input
-                required
-                placeholder="Merchant (e.g., NM Canteen)"
-                value={merchant}
-                onChange={(e) => setMerchant(e.target.value)}
-                className="min-h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 text-sm sm:col-span-2"
-              />
-              <input
-                required
-                type="number"
-                min="1"
-                step="0.01"
-                placeholder="Amount (₹)"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="min-h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 text-sm tabular-nums"
-              />
-              <select
-                aria-label="Category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="min-h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 text-sm"
-              >
-                <option value="auto">Auto-categorize</option>
-                {EXPENSE_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="submit"
-                disabled={mutation.isPending}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--accent-bg)] px-4 py-2 text-sm font-semibold text-[var(--accent-fg)] sm:col-span-4"
-              >
-                <Wallet className="h-4 w-4" aria-hidden="true" />
-                Save Expense
-              </button>
-            </form>
-          )}
-
-          {tab === "sms" && (
-            <div className="space-y-3">
-              <p className="text-xs text-[var(--text-secondary)]">
-                Account numbers and balances are redacted before saving; only parsed fields are
-                kept.
-              </p>
-              <textarea
-                rows={3}
-                aria-label="Bank or UPI SMS text"
-                placeholder="Paste bank/UPI SMS alert here..."
-                value={smsText}
-                onChange={(e) => setSmsText(e.target.value)}
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 text-xs"
-              />
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSmsText(SAMPLE_SMS)}
-                  className="min-h-10 rounded-xl border border-[var(--border-subtle)] px-3 text-xs font-medium hover:bg-[var(--bg-muted)]"
-                >
-                  Use Sample SMS
-                </button>
-                <button
-                  type="button"
-                  disabled={mutation.isPending || !smsText.trim()}
-                  onClick={() => {
-                    mutation.mutate({ action: "parse_sms", smsText });
-                    setSmsText("");
-                  }}
-                  className="min-h-10 rounded-xl bg-[var(--accent-bg)] px-4 text-xs font-semibold text-[var(--accent-fg)]"
-                >
-                  Parse &amp; Redact SMS
-                </button>
-              </div>
-            </div>
-          )}
-
-          {tab === "csv" && (
-            <div className="space-y-3">
-              <p className="text-xs text-[var(--text-secondary)]">
-                Format: <code>merchant, amount_inr, optional_category</code> (one per line).
-              </p>
-              <textarea
-                rows={3}
-                aria-label="CSV expense rows"
-                value={csvText}
-                onChange={(e) => setCsvText(e.target.value)}
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 font-mono text-xs"
-              />
-              <button
-                type="button"
-                disabled={mutation.isPending}
-                onClick={() => mutation.mutate({ action: "import_csv", csvText })}
-                className="min-h-10 rounded-xl bg-[var(--accent-bg)] px-4 text-xs font-semibold text-[var(--accent-fg)]"
-              >
-                Import CSV Rows
-              </button>
-            </div>
-          )}
-
-          {errorMsg && <p className="text-xs font-medium text-rose-500">{errorMsg}</p>}
-        </section>
-
-        {/* Budget Setup */}
-        <section className="glass-card rounded-3xl p-6 space-y-3">
-          <h2 className="font-display text-lg font-bold">Monthly Plan</h2>
-          <label className="block text-xs text-[var(--text-secondary)]">
-            Monthly Allowance (₹)
-            <input
-              type="number"
-              value={allowanceEdit ?? String(data.profile.monthlyAllowanceInr)}
-              onChange={(e) => setAllowanceEdit(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 text-sm tabular-nums"
-            />
-          </label>
-          <label className="block text-xs text-[var(--text-secondary)]">
-            Fixed Costs (₹)
-            <input
-              type="number"
-              value={fixedEdit ?? String(data.profile.fixedCostsInr)}
-              onChange={(e) => setFixedEdit(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 text-sm tabular-nums"
-            />
-          </label>
-          <label className="block text-xs text-[var(--text-secondary)]">
-            Savings Goal (₹)
-            <input
-              type="number"
-              value={savingsEdit ?? String(data.profile.savingsGoalInr)}
-              onChange={(e) => setSavingsEdit(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 text-sm tabular-nums"
-            />
-          </label>
-          <button
-            type="button"
-            onClick={() =>
-              mutation.mutate({
-                action: "update_budget",
-                monthlyAllowanceInr: Number(allowanceEdit ?? data.profile.monthlyAllowanceInr),
-                fixedCostsInr: Number(fixedEdit ?? data.profile.fixedCostsInr),
-                savingsGoalInr: Number(savingsEdit ?? data.profile.savingsGoalInr),
-              })
-            }
-            className="min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs font-semibold hover:bg-[var(--bg-muted)]"
-          >
-            Update Budget Targets
-          </button>
-        </section>
-      </div>
-
-      {/* Category Spend Chart + Recent Expenses with Rule Correction */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="glass-card min-w-0 rounded-3xl p-6">
-          <h2 className="font-display text-lg font-bold">Spend vs. Category Limits</h2>
-          <div className="mt-4 h-64 w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.categoryBreakdown}>
-                <XAxis dataKey="category" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Bar dataKey="spentInr" name="Spent (₹)" fill="#b8f227" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="limitInr" name="Limit (₹)" fill="#64748b" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
-
-        <section className="glass-card min-w-0 rounded-3xl p-6">
-          <h2 className="font-display text-lg font-bold">Recent Expenses</h2>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            Correct any category below to teach CampusLife 360 a rule for that merchant.
-          </p>
-          <div className="mt-4 max-h-64 space-y-2 overflow-y-auto pr-1">
-            {data.expenses.map((exp) => (
-              <div
-                key={exp.id}
-                className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2.5 text-xs"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-semibold">{exp.merchant}</div>
-                  <div className="truncate text-[11px] text-[var(--text-secondary)]">
-                    {exp.redactedSummary || exp.source}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <select
-                    aria-label={`Category for ${exp.merchant}`}
-                    value={exp.category}
-                    onChange={(e) =>
-                      mutation.mutate({
-                        action: "correct_category",
-                        expenseId: exp.id,
-                        category: e.target.value as ExpenseCategory,
-                      })
-                    }
-                    className="min-h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] px-2 text-xs"
-                  >
-                    {EXPENSE_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                  <span className="w-16 text-right font-display text-sm font-bold tabular-nums">
-                    ₹{exp.amountInr.toFixed(0)}
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    <strong className="mr-1.5 font-semibold">{label}:</strong>
+                    {n.message}
                   </span>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
-        </section>
+        )}
+      </Card>
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-lg border border-rose-600/25 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-800 dark:text-[#FB7185]"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {/* Expense Entry + Monthly Budget */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="p-5 sm:p-6 lg:col-span-2">
+          <div className="mb-4">
+            <h2 className="font-display text-lg font-semibold tracking-tight">Log Expense</h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Add manually, paste a bank/UPI SMS with automatic redaction, or import CSV rows.
+            </p>
+          </div>
+          <ExpenseEntryForm isSubmitting={mutation.isPending} onMutate={runMutation} />
+        </Card>
+
+        <BudgetPlanCard
+          profile={data.profile}
+          breakdown={data.categoryBreakdown}
+          discretionaryPoolInr={data.summary.discretionaryPoolInr}
+          isSubmitting={mutation.isPending}
+          onUpdateBudget={async (payload) => {
+            await runMutation({ action: "update_budget", ...payload });
+          }}
+          onUpdateCategoryLimit={async (category, monthlyLimitInr) => {
+            await runMutation({
+              action: "update_category_limit",
+              category,
+              monthlyLimitInr,
+            });
+          }}
+        />
       </div>
+
+      {/* Spending Chart + Savings Goals */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <SpendBreakdownChart breakdown={data.categoryBreakdown} />
+        </div>
+
+        <SavingsGoalsCard
+          goals={data.savingsGoals}
+          isSubmitting={mutation.isPending}
+          onCreateGoal={async (payload) => {
+            await runMutation({ action: "create_goal", ...payload });
+          }}
+          onUpdateGoal={async (payload) => {
+            await runMutation({ action: "update_goal", ...payload });
+          }}
+          onDeleteGoal={async (goalId) => {
+            await runMutation({ action: "delete_goal", goalId });
+          }}
+        />
+      </div>
+
+      {/* Full Transaction History */}
+      <RecentExpensesList
+        expenses={data.expenses}
+        rules={data.rules}
+        isPending={mutation.isPending}
+        onCorrectCategory={async (expenseId, category: CoachCategory) => {
+          await runMutation({
+            action: "correct_category",
+            expenseId,
+            category,
+          });
+        }}
+      />
+
+      <QuickAddDrawer
+        open={quickAddOpen}
+        onOpenChange={setQuickAddOpen}
+        isSubmitting={mutation.isPending}
+        onMutate={runMutation}
+      />
     </div>
   );
 }

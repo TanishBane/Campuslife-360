@@ -2,9 +2,19 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarPlus, Database, FlaskConical, MapPin, RotateCcw, X } from "lucide-react";
+import {
+  AlertTriangle,
+  CalendarPlus,
+  Database,
+  FlaskConical,
+  Loader2,
+  MapPin,
+  RotateCcw,
+  X,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { DemoDataBadge, PrototypeBadge } from "@/components/shared/Badges";
+import { StatusPill } from "@/components/shared/StatusPill";
 
 interface DemoState {
   studentName: string;
@@ -30,7 +40,7 @@ export function DemoModeDrawer() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const { data: demoState } = useQuery<DemoState>({
+  const { data: demoState, isLoading } = useQuery<DemoState>({
     queryKey: ["demo-state"],
     queryFn: async () => {
       const res = await fetch("/api/demo");
@@ -59,6 +69,8 @@ export function DemoModeDrawer() {
     },
   });
 
+  const presenceOn = demoState?.simulateCampusPresence ?? false;
+
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
@@ -66,112 +78,133 @@ export function DemoModeDrawer() {
           type="button"
           aria-label="Open Demo Mode Controls (Ctrl+Shift+D)"
           title="Demo Mode Controls (Ctrl+Shift+D)"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors duration-150 hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]"
+          className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
         >
-          <FlaskConical className="h-4 w-4" aria-hidden="true" />
+          <FlaskConical className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          {presenceOn && (
+            <span
+              aria-hidden="true"
+              className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-[var(--accent-bg)] ring-2 ring-[var(--bg-card)]"
+            />
+          )}
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs" />
-        <Dialog.Content className="fixed right-4 bottom-4 left-4 z-50 mx-auto max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-2xl md:top-1/2 md:bottom-auto md:-translate-y-1/2">
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/55" />
+        <Dialog.Content className="fixed right-3 bottom-3 left-3 z-50 mx-auto max-w-md rounded-xl border border-[var(--border-strong)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-popover)] sm:p-6 md:top-1/2 md:right-4 md:bottom-auto md:left-4 md:-translate-y-1/2">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <Dialog.Title className="font-display text-lg font-bold">
+              <Dialog.Title className="font-display text-base font-semibold tracking-tight text-[var(--text-primary)]">
                 Demo Mode Controls
               </Dialog.Title>
-              <Dialog.Description className="mt-1 text-xs text-[var(--text-secondary)]">
-                Instant presenter controls for the NM College competition walkthrough.
+              <Dialog.Description className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                Presenter controls for the NM College walkthrough (Ctrl+Shift+D).
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
               <button
                 type="button"
                 aria-label="Close Demo Mode"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </Dialog.Close>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-3.5 flex flex-wrap items-center gap-2">
             <DemoDataBadge />
             <PrototypeBadge />
           </div>
 
-          <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-muted)]/60 p-3.5 text-xs">
-            <div className="font-semibold text-[var(--text-primary)]">
-              {demoState?.studentName ?? "Loading..."}
+          <div className="mt-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)]/60 p-3.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div className="font-semibold text-[var(--text-primary)]">
+                {isLoading ? "Loading demo profile..." : (demoState?.studentName ?? "Demo Student")}
+              </div>
+              <StatusPill
+                status={presenceOn ? "safe" : "neutral"}
+                label={presenceOn ? "On Campus" : "Presence Off"}
+              />
             </div>
             <div className="mt-0.5 text-[var(--text-secondary)]">
-              {demoState?.collegeName ?? "NM College, Mumbai"}
+              {demoState?.collegeName ?? "NM College, Vile Parle West, Mumbai"}
             </div>
-            <div className="mt-2 flex gap-4 tabular-nums text-[var(--text-secondary)]">
+            <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 tabular-nums text-[var(--text-secondary)]">
               <span>Subjects: {demoState?.subjectCount ?? 0}</span>
               <span>Pending reviews: {demoState?.pendingReviewCount ?? 0}</span>
               <span>Day +{demoState?.demoDayOffset ?? 0}</span>
             </div>
           </div>
 
-          <div className="mt-4 space-y-2.5">
+          {mutation.isError && (
+            <div
+              role="alert"
+              className="mt-3 flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-[#fb7185]"
+            >
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Could not update demo state. Check local server connection and try again.</span>
+            </div>
+          )}
+
+          <div className="mt-4 space-y-2" aria-busy={mutation.isPending}>
             <button
               type="button"
               disabled={mutation.isPending}
               onClick={() =>
                 mutation.mutate({
                   action: "toggle_presence",
-                  enabled: !(demoState?.simulateCampusPresence ?? false),
+                  enabled: !presenceOn,
                 })
               }
-              className="flex min-h-11 w-full items-center justify-between rounded-xl border border-[var(--border-subtle)] px-4 py-2.5 text-left text-sm font-medium transition hover:bg-[var(--bg-muted)]"
+              className="flex min-h-11 w-full items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2 text-left text-sm font-medium transition-colors hover:bg-[var(--bg-muted)] disabled:opacity-60"
             >
               <span className="flex items-center gap-2.5">
-                <MapPin className="h-4 w-4 text-[var(--accent-bg)]" aria-hidden="true" />
-                Simulate Campus Presence
+                <MapPin className="h-4 w-4 shrink-0 text-[var(--accent-bg)]" aria-hidden="true" />
+                <span>Simulate Campus Presence</span>
               </span>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                  demoState?.simulateCampusPresence
-                    ? "bg-emerald-500/20 text-emerald-600 dark:text-[#34d399]"
-                    : "bg-[var(--bg-muted)] text-[var(--text-secondary)]"
-                }`}
-              >
-                {demoState?.simulateCampusPresence ? "On Campus" : "Off"}
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                {presenceOn ? "Turn Off" : "Turn On"}
               </span>
             </button>
-            <p className="px-1 text-[11px] text-[var(--text-secondary)]">
+            <p className="px-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">
               Web location only works while the app is open (no background tracking). It prepares
-              suggested entries—never proof of classroom presence.
+              suggested entries during scheduled class windows and never claims proof of classroom
+              presence.
             </p>
 
             <button
               type="button"
               disabled={mutation.isPending}
               onClick={() => mutation.mutate({ action: "advance_day" })}
-              className="flex min-h-11 w-full items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-medium transition hover:bg-[var(--bg-muted)]"
+              className="flex min-h-11 w-full items-center gap-2.5 rounded-lg border border-[var(--border-subtle)] px-3.5 py-2 text-sm font-medium transition-colors hover:bg-[var(--bg-muted)] disabled:opacity-60"
             >
-              <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-              Advance Day (+1 scheduled session batch)
+              {mutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <CalendarPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>Advance Day (+1 scheduled session batch)</span>
             </button>
 
             <button
               type="button"
               disabled={mutation.isPending}
               onClick={() => mutation.mutate({ action: "seed" })}
-              className="flex min-h-11 w-full items-center gap-2.5 rounded-xl bg-[var(--accent-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition hover:opacity-90"
+              className="flex min-h-11 w-full items-center gap-2.5 rounded-lg bg-[var(--accent-bg)] px-3.5 py-2 text-sm font-semibold text-[var(--accent-fg)] transition-opacity hover:opacity-90 disabled:opacity-60"
             >
-              <Database className="h-4 w-4" aria-hidden="true" />
-              Load / Restore NM College Seed Data
+              <Database className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Load / Restore NM College Seed Data</span>
             </button>
 
             <button
               type="button"
               disabled={mutation.isPending}
               onClick={() => mutation.mutate({ action: "reset" })}
-              className="flex min-h-11 w-full items-center gap-2.5 rounded-xl border border-rose-500/30 px-4 py-2.5 text-sm font-medium text-rose-600 transition hover:bg-rose-500/10 dark:text-[#fb7185]"
+              className="flex min-h-11 w-full items-center gap-2.5 rounded-lg border border-rose-500/30 px-3.5 py-2 text-sm font-medium text-rose-700 transition-colors hover:bg-rose-500/10 disabled:opacity-60 dark:text-[#fb7185]"
             >
-              <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              Reset All Local Data
+              <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Reset All Local Data</span>
             </button>
           </div>
         </Dialog.Content>

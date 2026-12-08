@@ -8,10 +8,12 @@ import {
   splitShares,
 } from "@/db/schema.sqlite";
 import { seedDemoData } from "@/db/seed";
+import { NotFoundError, UnprocessableError } from "@/lib/api-response";
 import {
   computeEqualSplit,
   computeMinimalTransfers,
   computeNetBalances,
+  roundInr,
   type MemberBalance,
   type MinimalTransfer,
 } from "@/lib/domain/split-math";
@@ -110,13 +112,19 @@ export async function createSplitGroup(params: {
     })
     .returning();
 
+  const hasCurrentUser = params.members.some((m) => m.isCurrentUser);
+  let assignedCurrent = false;
   await db.insert(splitMembers).values(
-    params.members.map((m, idx) => ({
-      groupId: group.id,
-      name: m.name.trim(),
-      upiId: m.upiId.trim(),
-      isCurrentUser: m.isCurrentUser ?? idx === 0,
-    }))
+    params.members.map((m, idx) => {
+      const isCurrent = hasCurrentUser ? Boolean(m.isCurrentUser) && !assignedCurrent : idx === 0;
+      if (isCurrent) assignedCurrent = true;
+      return {
+        groupId: group.id,
+        name: m.name.trim(),
+        upiId: m.upiId.trim(),
+        isCurrentUser: isCurrent,
+      };
+    })
   );
 
   return group.id;
@@ -132,46 +140,90 @@ export async function addSplitExpense(params: {
   items?: Array<{ memberId: number; itemLabel: string; amountInr: number }>;
 }): Promise<void> {
   await ensureDbReady();
-  const [expense] = await db
-    .insert(splitExpenses)
-    .values({
-      groupId: params.groupId,
-      title: params.title.trim(),
-      paidByMemberId: params.paidByMemberId,
-      amountInr: params.amountInr,
-      splitMode: params.splitMode,
-      createdAt: new Date().toISOString(),
-    })
-    .returning();
+
+  const [group] = await db.select().from(splitGroups).where(eq(splitGroups.id, params.groupId));
+  if (!group) throw new NotFoundError("Split group not found");
+
+  const groupMembers = await db
+    .select()
+    .from(splitMembers)
+    .where(eq(splitMembers.groupId, params.groupId));
+  const memberIdSet = new Set(groupMembers.map((m) => m.id));
+
+  if (!memberIdSet.has(params.paidByMemberId)) {
+    throw new UnprocessableError("Payer must belong to this split group.");
+  }
 
   if (params.splitMode === "equal") {
-    const groupMembers = await db
-      .select()
-      .from(splitMembers)
-      .where(eq(splitMembers.groupId, params.groupId));
     const targetIds =
       params.memberIds && params.memberIds.length > 0
-        ? params.memberIds
+        ? Array.from(new Set(params.memberIds))
         : groupMembers.map((m) => m.id);
+    if (targetIds.length === 0 || targetIds.some((id) => !memberIdSet.has(id))) {
+      throw new UnprocessableError("All split members must belong to this group.");
+    }
+
     const shares = computeEqualSplit(params.amountInr, targetIds);
-    await db.insert(splitShares).values(
-      shares.map((s) => ({
-        expenseId: expense.id,
-        memberId: s.memberId,
-        itemLabel: "Equal share",
-        amountInr: s.amountInr,
-      }))
+    await db.transaction(async (tx) => {
+      const [expense] = await tx
+        .insert(splitExpenses)
+        .values({
+          groupId: params.groupId,
+          title: params.title.trim(),
+          paidByMemberId: params.paidByMemberId,
+          amountInr: roundInr(params.amountInr),
+          splitMode: params.splitMode,
+          createdAt: new Date().toISOString(),
+        })
+        .returning();
+
+      await tx.insert(splitShares).values(
+        shares.map((s) => ({
+          expenseId: expense.id,
+          memberId: s.memberId,
+          itemLabel: "Equal share",
+          amountInr: s.amountInr,
+        }))
+      );
+    });
+    return;
+  }
+
+  if (!params.items || params.items.length === 0) {
+    throw new UnprocessableError("Itemized split requires at least one item.");
+  }
+  if (params.items.some((it) => !memberIdSet.has(it.memberId))) {
+    throw new UnprocessableError("All itemized share members must belong to this group.");
+  }
+  const itemSum = roundInr(params.items.reduce((acc, it) => acc + it.amountInr, 0));
+  if (Math.abs(itemSum - roundInr(params.amountInr)) > 0.05) {
+    throw new UnprocessableError(
+      `Itemized shares (₹${itemSum.toFixed(2)}) must match expense total (₹${roundInr(params.amountInr).toFixed(2)}).`
     );
-  } else if (params.items && params.items.length > 0) {
-    await db.insert(splitShares).values(
-      params.items.map((it) => ({
+  }
+
+  await db.transaction(async (tx) => {
+    const [expense] = await tx
+      .insert(splitExpenses)
+      .values({
+        groupId: params.groupId,
+        title: params.title.trim(),
+        paidByMemberId: params.paidByMemberId,
+        amountInr: roundInr(params.amountInr),
+        splitMode: params.splitMode,
+        createdAt: new Date().toISOString(),
+      })
+      .returning();
+
+    await tx.insert(splitShares).values(
+      params.items!.map((it) => ({
         expenseId: expense.id,
         memberId: it.memberId,
         itemLabel: it.itemLabel.trim() || "Item",
-        amountInr: it.amountInr,
+        amountInr: roundInr(it.amountInr),
       }))
     );
-  }
+  });
 }
 
 export async function recordSettlement(params: {
@@ -181,11 +233,27 @@ export async function recordSettlement(params: {
   amountInr: number;
 }): Promise<void> {
   await ensureDbReady();
+  const [group] = await db.select().from(splitGroups).where(eq(splitGroups.id, params.groupId));
+  if (!group) throw new NotFoundError("Split group not found");
+
+  if (params.fromMemberId === params.toMemberId) {
+    throw new UnprocessableError("Payer and recipient cannot be the same member.");
+  }
+
+  const groupMembers = await db
+    .select()
+    .from(splitMembers)
+    .where(eq(splitMembers.groupId, params.groupId));
+  const memberIdSet = new Set(groupMembers.map((m) => m.id));
+  if (!memberIdSet.has(params.fromMemberId) || !memberIdSet.has(params.toMemberId)) {
+    throw new UnprocessableError("Both settlement members must belong to this group.");
+  }
+
   await db.insert(splitSettlements).values({
     groupId: params.groupId,
     fromMemberId: params.fromMemberId,
     toMemberId: params.toMemberId,
-    amountInr: params.amountInr,
+    amountInr: roundInr(params.amountInr),
     settledAt: new Date().toISOString(),
   });
 }
