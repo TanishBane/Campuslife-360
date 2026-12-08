@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: campuslife360-ai-service
+    runtime: docker
+    rootDir: ai-service
+    plan: free
+    healthCheckPath: /health
