@@ -386,7 +386,7 @@ export function AtsBreakdownTab({
                         aria-valuemax={100}
                       >
                         <div
-                          className="h-full rounded-full bg-[var(--accent-bg)] transition-all duration-500"
+                          className="h-full rounded-full bg-[var(--accent-bg)]"
                           style={{ width: `${Math.max(0, Math.min(100, val))}%` }}
                         />
                       </div>

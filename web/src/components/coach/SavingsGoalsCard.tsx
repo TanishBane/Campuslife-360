@@ -256,7 +256,7 @@ export function SavingsGoalsCard({
                   className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-muted)]"
                 >
                   <div
-                    className={`h-full rounded-full transition-all ${
+                    className={`h-full rounded-full ${
                       reached ? "bg-emerald-500" : "bg-[var(--accent-bg)]"
                     }`}
                     style={{ width: `${Math.min(100, g.progressPct)}%` }}

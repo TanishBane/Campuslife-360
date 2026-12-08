@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "CampusLife 360: Open in Chrome",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:3000",
+      "webRoot": "${workspaceFolder}/web/src",
+      "preLaunchTask": "CampusLife 360: Dev (Web + AI)"
+    },
+    {
+      "name": "CampusLife 360: Open in Edge",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:3000",
+      "webRoot": "${workspaceFolder}/web/src",
+      "preLaunchTask": "CampusLife 360: Dev (Web + AI)"
+    }
+  ]
+}

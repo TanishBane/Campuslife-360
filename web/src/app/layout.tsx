@@ -1,25 +1,33 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { JetBrains_Mono, Press_Start_2P, Silkscreen } from "next/font/google";
 import { AppShell } from "@/components/layout/AppShell";
 import { AppProviders } from "@/components/providers/AppProviders";
 import "./globals.css";
 
-const inter = Inter({
+const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-mono-body",
   display: "swap",
 });
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const silkscreen = Silkscreen({
   subsets: ["latin"],
-  variable: "--font-plus-jakarta",
+  weight: ["400", "700"],
+  variable: "--font-pixel-display",
+  display: "swap",
+});
+
+const pressStart = Press_Start_2P({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-pixel-retro",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "CampusLife 360 | Student Operating System · NM College",
+  title: "CampusLife 360 | 8-Bit Student OS · NM College",
   description:
-    "Local-first student command centre for attendance tracking, Safe-to-Spend budgeting, shared group splits, AI career prep, and transparent internship scrutiny.",
+    "2D pixel-game student command centre for attendance tracking, Safe-to-Spend budgeting, shared group splits, AI career prep, and transparent internship scrutiny.",
   icons: {
     icon: "/icons/icon-192.png",
     shortcut: "/icons/icon-192.png",
@@ -34,8 +42,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0A0D12" },
-    { media: "(prefers-color-scheme: light)", color: "#FAF9F6" },
+    { media: "(prefers-color-scheme: dark)", color: "#070709" },
+    { media: "(prefers-color-scheme: light)", color: "#121215" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -50,9 +58,9 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${plusJakartaSans.variable}`}
+      className={`${jetbrainsMono.variable} ${silkscreen.variable} ${pressStart.variable}`}
     >
-      <body className="min-h-dvh antialiased selection:bg-[var(--accent-soft)] selection:text-[var(--accent-soft-fg)]">
+      <body className="min-h-dvh antialiased selection:bg-[var(--accent-bg)] selection:text-[var(--accent-fg)]">
         <AppProviders>
           <AppShell>{children}</AppShell>
         </AppProviders>

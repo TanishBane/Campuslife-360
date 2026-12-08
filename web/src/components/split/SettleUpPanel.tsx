@@ -186,7 +186,7 @@ export function SettleUpPanel({ group, isSettling, onSettle }: SettleUpPanelProp
         {/* Individual Member Balances */}
         {group.balances.length > 0 && (
           <div className="mt-5 border-t border-[var(--border-subtle)] pt-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
+            <h3 className="text-xs font-semibold text-[var(--text-tertiary)]">
               Individual Balances
             </h3>
             <ul className="mt-3 space-y-2">

@@ -258,25 +258,24 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <Card>
-        <CardContent className="space-y-4">
-          <SectionHeader
-            as="h1"
-            eyebrow="Settings & Personalisation"
-            title="Student Preferences & Controls"
-            description="Configure your academic profile, attendance threshold, revocable location permission, financial baselines, career skills, and domain-isolated privacy."
-            badge={<PrototypeBadge />}
-            action={
-              <Link
-                href="/privacy"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)]"
-              >
-                <ShieldCheck className="h-4 w-4 text-[var(--accent-bg)]" aria-hidden="true" />
-                <span>Privacy Center</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            }
-          />
+      <header className="space-y-4 border-b border-[var(--border-subtle)] pb-6">
+        <SectionHeader
+          as="h1"
+          eyebrow="Settings & Personalisation"
+          title="Student Preferences & Controls"
+          description="Configure your academic profile, attendance threshold, revocable location permission, financial baselines, career skills, and domain-isolated privacy."
+          badge={<PrototypeBadge />}
+          action={
+            <Link
+              href="/privacy"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-muted)]"
+            >
+              <ShieldCheck className="h-4 w-4 text-[var(--accent-bg)]" aria-hidden="true" />
+              <span>Privacy Center</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          }
+        />
 
           {(validationError || patchMutation.isError) && (
             <div
@@ -311,8 +310,7 @@ export default function SettingsPage() {
               </button>
             </div>
           )}
-        </CardContent>
-      </Card>
+      </header>
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* 1. Profile & Academic Details */}

@@ -2,7 +2,7 @@
 
 import * as Tabs from "@radix-ui/react-tabs";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mic, Sparkles, Wand2 } from "lucide-react";
+import { FileSearch, Mic, Wand2 } from "lucide-react";
 import { useState } from "react";
 import { AtsBreakdownTab, type SavedAnalysis } from "@/components/career/AtsBreakdownTab";
 import { BulletRewriterTab } from "@/components/career/BulletRewriterTab";
@@ -11,7 +11,7 @@ import {
   MockInterviewTab,
   type SavedInterview,
 } from "@/components/career/MockInterviewTab";
-import { Card, CardContent, DemoDataBadge, SectionHeader, StatusPill } from "@/components/shared";
+import { DemoDataBadge, SectionHeader, StatusPill } from "@/components/shared";
 import type { AtsScoreOutput } from "@/db/repositories/career.repo";
 
 const SAMPLE_RESUME = `Tanish Sharma
@@ -138,46 +138,45 @@ export default function CareerPage() {
   return (
     <div className="space-y-6">
       {/* Compact Editorial Header */}
-      <Card>
-        <CardContent className="space-y-5">
-          <SectionHeader
-            as="h1"
-            eyebrow="AI Career Lab"
-            title="Resume Readiness & Interview Prep"
-            description="Compare your resume against target job descriptions, rewrite bullets without fabricated metrics, and practice structured interviews."
-            badge={
-              <div className="flex flex-wrap items-center gap-2">
-                <DemoDataBadge />
-                <StatusPill
-                  status="watch"
-                  label="AI feedback may be imperfect — verify against your resume"
-                />
-              </div>
-            }
-          />
+      <header className="space-y-5 border-b border-[var(--border-subtle)] pb-6">
+        <SectionHeader
+          as="h1"
+          eyebrow="AI Career Lab"
+          accentColor="var(--feat-career)"
+          title="Resume Readiness & Interview Prep"
+          description="Compare your resume against target job descriptions, rewrite bullets without fabricated metrics, and practice structured interviews."
+          badge={
+            <div className="flex flex-wrap items-center gap-2">
+              <DemoDataBadge />
+              <StatusPill
+                status="watch"
+                label="AI feedback may be imperfect; verify against your resume"
+              />
+            </div>
+          }
+        />
 
-          <div className="grid grid-cols-3 gap-4 border-t border-[var(--border-subtle)] pt-4">
-            <div>
-              <div className="text-xs text-[var(--text-secondary)]">Latest ATS Score</div>
-              <div className="mt-0.5 font-display text-xl font-bold tabular-nums text-[var(--accent-bg)]">
-                {latestScore !== null ? `${latestScore}%` : "—"}
-              </div>
-            </div>
-            <div>
-              <div className="text-xs text-[var(--text-secondary)]">Saved Checks</div>
-              <div className="mt-0.5 font-display text-xl font-bold tabular-nums text-[var(--text-primary)]">
-                {overview?.analyses?.length ?? 0}
-              </div>
-            </div>
-            <div>
-              <div className="text-xs text-[var(--text-secondary)]">Practice Evaluations</div>
-              <div className="mt-0.5 font-display text-xl font-bold tabular-nums text-[var(--text-primary)]">
-                {overview?.interviews?.length ?? 0}
-              </div>
+        <div className="grid grid-cols-3 divide-x divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)]">
+          <div className="p-4">
+            <div className="text-xs text-[var(--text-secondary)]">Latest ATS Score</div>
+            <div className="mt-0.5 font-display text-xl font-bold tabular-nums text-[var(--accent-bg)]">
+              {latestScore !== null ? `${latestScore}%` : "—"}
             </div>
           </div>
-        </CardContent>
-      </Card>
+          <div className="p-4">
+            <div className="text-xs text-[var(--text-secondary)]">Saved Checks</div>
+            <div className="mt-0.5 font-display text-xl font-bold tabular-nums text-[var(--text-primary)]">
+              {overview?.analyses?.length ?? 0}
+            </div>
+          </div>
+          <div className="p-4">
+            <div className="text-xs text-[var(--text-secondary)]">Practice Evaluations</div>
+            <div className="mt-0.5 font-display text-xl font-bold tabular-nums text-[var(--text-primary)]">
+              {overview?.interviews?.length ?? 0}
+            </div>
+          </div>
+        </div>
+      </header>
 
       {/* 3-Tab Modular Workflow */}
       <Tabs.Root
@@ -193,7 +192,7 @@ export default function CareerPage() {
             value="ats"
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold text-[var(--text-secondary)] transition hover:text-[var(--text-primary)] data-[state=active]:bg-[var(--accent-bg)] data-[state=active]:text-[var(--accent-fg)]"
           >
-            <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <FileSearch className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>1. ATS Analysis</span>
           </Tabs.Trigger>
           <Tabs.Trigger

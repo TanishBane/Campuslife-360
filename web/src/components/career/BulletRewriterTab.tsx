@@ -122,7 +122,7 @@ export function BulletRewriterTab({
 
         {extractedBullets.length > 0 && (
           <div className="space-y-1.5">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-tertiary)]">
+            <div className="text-[11px] font-medium text-[var(--text-tertiary)]">
               Select a bullet from your resume
             </div>
             <div className="flex flex-wrap gap-2">
@@ -206,7 +206,7 @@ export function BulletRewriterTab({
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-2">
                 <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
                   <span>Before — Original</span>
-                  <span className="rounded-md bg-[var(--bg-muted)] px-2 py-0.5 text-[10px] uppercase tracking-wider">
+                  <span className="rounded-md bg-[var(--bg-muted)] px-2 py-0.5 text-[10px]">
                     Source
                   </span>
                 </div>

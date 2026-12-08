@@ -7,7 +7,7 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * Crisp 1px-bordered surface container inspired by Linear & Stripe.
+ * 2D pixel-game framed container with crisp 2px borders and stepped drop shadow.
  */
 export function Card({
   className,
@@ -18,12 +18,12 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-xl border border-[var(--border-subtle)] transition-colors duration-150",
+        "rounded-[2px] border-2 border-[var(--border-subtle)] transition-[border-color,background-color,box-shadow,transform] duration-150",
         variant === "default" && "bg-[var(--bg-card)] shadow-[var(--shadow-subtle)]",
         variant === "elevated" && "bg-[var(--bg-elevated)] shadow-[var(--shadow-subtle)]",
         variant === "muted" && "bg-[var(--bg-muted)]",
         interactive &&
-          "hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]",
+          "micro-lift cursor-pointer hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]",
         className
       )}
       {...props}
@@ -35,11 +35,15 @@ export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElemen
   return <div className={cn("flex items-start justify-between gap-3 p-5 pb-0", className)} {...props} />;
 }
 
-export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
+export interface CardTitleProps extends HTMLAttributes<HTMLHeadingElement> {
+  as?: "h2" | "h3" | "h4";
+}
+
+export function CardTitle({ className, as: Heading = "h2", ...props }: CardTitleProps) {
   return (
-    <h3
+    <Heading
       className={cn(
-        "font-display text-base font-semibold tracking-tight text-[var(--text-primary)]",
+        "font-display text-base font-bold tracking-tight text-[var(--text-primary)]",
         className
       )}
       {...props}
@@ -64,7 +68,7 @@ export function CardFooter({ className, ...props }: HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        "flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] px-5 py-3.5",
+        "flex items-center justify-between gap-3 border-t-2 border-[var(--border-subtle)] px-5 py-3.5",
         className
       )}
       {...props}

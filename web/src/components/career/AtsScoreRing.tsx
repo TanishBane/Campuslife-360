@@ -79,7 +79,7 @@ export function AtsScoreRing({
           <span className="font-display text-2xl font-bold tracking-tight tabular-nums text-[var(--text-primary)]">
             {clamped}%
           </span>
-          <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-tertiary)]">
+          <span className="text-[10px] font-medium text-[var(--text-tertiary)]">
             ATS Match
           </span>
         </div>

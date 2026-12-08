@@ -401,7 +401,7 @@ export default function InternHubDetailPage() {
             )}
 
             <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
-              <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-tertiary)]">
+              <div className="text-[11px] font-medium text-[var(--text-tertiary)]">
                 Verification States Reference
               </div>
               <div className="space-y-2">
@@ -419,7 +419,7 @@ export default function InternHubDetailPage() {
                       <div className="flex items-center justify-between gap-2">
                         <VerificationBadge state={key} label={verificationLegend[key].label} />
                         {active && (
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-bg)]">
+                          <span className="text-[10px] font-semibold text-[var(--accent-bg)]">
                             Current
                           </span>
                         )}

@@ -25,31 +25,31 @@ const STATUS_STYLES: Record<
 > = {
   safe: {
     wrapper:
-      "border-emerald-600/20 bg-emerald-500/10 text-emerald-800 dark:border-[#34d399]/25 dark:bg-[#34d399]/10 dark:text-[#34d399]",
+      "border-[var(--border-strong)] bg-[var(--accent-bg)] text-[var(--accent-fg)]",
     icon: CheckCircle2,
     defaultLabel: "Safe",
   },
   watch: {
     wrapper:
-      "border-amber-600/25 bg-amber-500/10 text-amber-800 dark:border-[#fbbf24]/25 dark:bg-[#fbbf24]/10 dark:text-[#fbbf24]",
+      "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]",
     icon: AlertTriangle,
     defaultLabel: "Watch",
   },
   danger: {
     wrapper:
-      "border-rose-600/25 bg-rose-500/10 text-rose-800 dark:border-[#fb7185]/25 dark:bg-[#fb7185]/10 dark:text-[#fb7185]",
+      "border-[var(--text-primary)] bg-[var(--bg-base)] text-[var(--text-primary)]",
     icon: ShieldAlert,
     defaultLabel: "Danger",
   },
   info: {
     wrapper:
-      "border-blue-600/20 bg-blue-500/10 text-blue-800 dark:border-[#60a5fa]/25 dark:bg-[#60a5fa]/10 dark:text-[#60a5fa]",
+      "border-[var(--border-subtle)] bg-[var(--bg-muted)] text-[var(--text-primary)]",
     icon: Info,
     defaultLabel: "Info",
   },
   career: {
     wrapper:
-      "border-violet-600/20 bg-violet-500/10 text-violet-800 dark:border-[#a78bfa]/25 dark:bg-[#a78bfa]/10 dark:text-[#a78bfa]",
+      "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]",
     icon: Sparkles,
     defaultLabel: "Career",
   },
@@ -69,7 +69,7 @@ export interface StatusPillProps {
 }
 
 /**
- * Accessible semantic status badge pairing color, icon, and text label.
+ * Monochrome 2D pixel-game status badge pairing border weight, icon, and text label.
  */
 export function StatusPill({
   status,
@@ -83,13 +83,13 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border font-medium leading-none whitespace-nowrap",
-        size === "sm" ? "px-2 py-1 text-xs" : "px-2.5 py-1.5 text-xs",
+        "inline-flex items-center gap-1.5 rounded-[2px] border-2 font-display font-bold leading-none whitespace-nowrap uppercase tracking-wider",
+        size === "sm" ? "px-2 py-1 text-[10px]" : "px-2.5 py-1.5 text-[11px]",
         config.wrapper,
         className
       )}
     >
-      <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+      <Icon className="h-3 w-3 shrink-0" strokeWidth={2} aria-hidden="true" />
       <span>{label ?? config.defaultLabel}</span>
     </span>
   );

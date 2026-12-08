@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, Users } from "lucide-react";
-import { Card, DemoDataBadge, SectionHeader } from "@/components/shared";
+import { DemoDataBadge, SectionHeader } from "@/components/shared";
 import type { SplitGroupView } from "@/db/repositories/split.repo";
 
 interface SplitGroupBannerProps {
@@ -36,10 +36,11 @@ export function SplitGroupBanner({
   );
 
   return (
-    <Card className="p-5 sm:p-6 space-y-5">
+    <header className="space-y-5 border-b border-[var(--border-subtle)] pb-6">
       <SectionHeader
         as="h1"
         eyebrow="Shared Expenses"
+        accentColor="var(--feat-split)"
         title="Campus Split"
         description="Split canteen bills, PG utilities, and committee costs equally or item-by-item, with minimal-transfer settlement."
         badge={activeGroup?.isDemo ? <DemoDataBadge /> : undefined}
@@ -77,7 +78,7 @@ export function SplitGroupBanner({
             >
               <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{g.name}</span>
-              <span className="rounded bg-[var(--bg-muted)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[var(--text-secondary)]">
+              <span className="rounded bg-[var(--bg-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
                 {KIND_LABELS[g.kind]}
               </span>
             </button>
@@ -87,15 +88,15 @@ export function SplitGroupBanner({
 
       {/* Active Group Summary Strip */}
       {activeGroup && (
-        <div className="grid grid-cols-2 gap-4 border-t border-[var(--border-subtle)] pt-4 sm:grid-cols-4">
-          <div>
+        <div className="grid grid-cols-2 divide-x divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] sm:grid-cols-4 sm:divide-y-0">
+          <div className="p-4">
             <div className="text-xs text-[var(--text-secondary)]">Total group spend</div>
             <div className="mt-1 font-display text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
               ₹{totalSpend.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
             </div>
           </div>
 
-          <div className="sm:border-l sm:border-[var(--border-subtle)] sm:pl-4">
+          <div className="p-4">
             <div className="text-xs text-[var(--text-secondary)]">Pending transfers</div>
             <div className="mt-1 flex items-baseline gap-1.5 font-display text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
               <span>{pendingCount}</span>
@@ -107,14 +108,14 @@ export function SplitGroupBanner({
             </div>
           </div>
 
-          <div className="sm:border-l sm:border-[var(--border-subtle)] sm:pl-4">
+          <div className="p-4">
             <div className="text-xs text-[var(--text-secondary)]">Settled transactions</div>
             <div className="mt-1 font-display text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
               {activeGroup.settledCount}
             </div>
           </div>
 
-          <div className="sm:border-l sm:border-[var(--border-subtle)] sm:pl-4">
+          <div className="p-4">
             <div className="text-xs text-[var(--text-secondary)]">Your net position</div>
             <div className="mt-1 font-display text-2xl font-semibold tabular-nums">
               {currentUserBalance ? (
@@ -142,6 +143,6 @@ export function SplitGroupBanner({
           </div>
         </div>
       )}
-    </Card>
+    </header>
   );
 }

@@ -467,7 +467,7 @@ export function LeaveSimulator({
               <div
                 aria-hidden="true"
                 className={cn(
-                  "absolute inset-y-0 left-0 rounded-full transition-all duration-200",
+                  "absolute inset-y-0 left-0 rounded-full",
                   result.overallAfterStatus === "danger"
                     ? "bg-rose-500"
                     : result.overallAfterStatus === "watch"

@@ -110,11 +110,12 @@ export default function CoachPage() {
 
   return (
     <div className="space-y-6">
-      {/* Safe-to-Spend Command Card */}
-      <Card className="p-5 sm:p-6 space-y-5">
+      {/* Safe-to-Spend Editorial Header + Ledger Strip */}
+      <header className="space-y-5 border-b border-[var(--border-subtle)] pb-6">
         <SectionHeader
           as="h1"
           eyebrow="Personal Finance"
+          accentColor="var(--feat-coach)"
           title="Smart UPI Coach"
           description="Daily Safe-to-Spend calculated from your monthly allowance, fixed commitments, and savings goal."
           badge={
@@ -122,7 +123,7 @@ export default function CoachPage() {
               <DemoDataBadge />
               <span className="inline-flex items-center gap-1 rounded-md bg-[var(--bg-muted)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Manual / CSV / Redacted SMS only — no automatic bank access
+                Manual, CSV, or redacted SMS only (no automatic bank access)
               </span>
             </div>
           }
@@ -138,9 +139,9 @@ export default function CoachPage() {
           }
         />
 
-        {/* Editorial Fintech Split: Primary Safe-to-Spend + Breakdown Metrics */}
-        <div className="grid gap-4 border-t border-[var(--border-subtle)] pt-5 lg:grid-cols-12">
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] p-4 lg:col-span-5">
+        {/* Editorial Fintech Ledger: Primary Safe-to-Spend + Breakdown Metrics */}
+        <div className="grid divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+          <div className="p-5 lg:col-span-5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-[var(--text-secondary)]">
                 Safe-to-Spend Today ({data.summary.remainingDays}d left in {data.profile.monthKey})
@@ -174,26 +175,26 @@ export default function CoachPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:col-span-7">
-            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3.5">
+          <div className="grid grid-cols-2 divide-x divide-y divide-[var(--border-subtle)] sm:grid-cols-4 sm:divide-y-0 lg:col-span-7">
+            <div className="p-4 sm:p-5">
               <div className="text-xs text-[var(--text-secondary)]">Allowance</div>
               <div className="mt-1 font-display text-xl font-semibold tabular-nums">
                 ₹{data.profile.monthlyAllowanceInr.toLocaleString("en-IN")}
               </div>
             </div>
-            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3.5">
+            <div className="p-4 sm:p-5">
               <div className="text-xs text-[var(--text-secondary)]">Fixed costs</div>
               <div className="mt-1 font-display text-xl font-semibold tabular-nums">
                 ₹{data.profile.fixedCostsInr.toLocaleString("en-IN")}
               </div>
             </div>
-            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3.5">
+            <div className="p-4 sm:p-5">
               <div className="text-xs text-[var(--text-secondary)]">Spent this month</div>
               <div className="mt-1 font-display text-xl font-semibold tabular-nums">
                 ₹{data.summary.spentTotalInr.toLocaleString("en-IN")}
               </div>
             </div>
-            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3.5">
+            <div className="p-4 sm:p-5">
               <div className="text-xs text-[var(--text-secondary)]">Savings target</div>
               <div className="mt-1 font-display text-xl font-semibold tabular-nums text-emerald-700 dark:text-[#34D399]">
                 ₹{data.profile.savingsGoalInr.toLocaleString("en-IN")}
@@ -207,7 +208,7 @@ export default function CoachPage() {
           {data.insights.map((ins) => (
             <div
               key={ins.id}
-              className="flex items-start gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3.5 text-xs"
+              className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 text-xs"
             >
               <StatusPill
                 status={
@@ -260,7 +261,7 @@ export default function CoachPage() {
             })}
           </div>
         )}
-      </Card>
+      </header>
 
       {errorMsg && (
         <div

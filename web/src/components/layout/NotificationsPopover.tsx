@@ -68,7 +68,7 @@ export function NotificationsPopover() {
           className="z-50 w-80 max-w-[calc(100vw-1.5rem)] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-card)] p-2 shadow-[var(--shadow-popover)]"
         >
           <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-2.5 py-2">
-            <span className="font-display text-xs font-semibold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
+            <span className="font-display text-xs font-semibold text-[var(--text-secondary)]">
               Actionable Updates
             </span>
             <span className="tabular-nums text-xs font-medium text-[var(--text-tertiary)]">

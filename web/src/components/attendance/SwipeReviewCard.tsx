@@ -99,7 +99,7 @@ export function SwipeReviewCard({
 
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-2 py-0.5 font-display text-[11px] font-semibold tracking-wide">
+              <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-2 py-0.5 font-display text-[11px] font-semibold">
                 {item.subjectCode}
               </span>
               <span className="text-sm font-semibold text-[var(--text-primary)]">

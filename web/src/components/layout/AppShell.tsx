@@ -27,20 +27,43 @@ import type { DashboardData } from "@/db/repositories/dashboard.repo";
 import { cn } from "@/lib/utils";
 
 const CORE_NAV = [
-  { href: "/", label: "Home", mobileLabel: "Home", icon: Home },
-  { href: "/attendance", label: "Smart Attendance", mobileLabel: "Attend", icon: CalendarCheck },
-  { href: "/coach", label: "Smart UPI Coach", mobileLabel: "Coach", icon: Wallet },
-  { href: "/split", label: "Campus Split", mobileLabel: "Split", icon: Users },
+  { href: "/", label: "Home", mobileLabel: "Home", icon: Home, accent: "var(--text-primary)" },
+  {
+    href: "/attendance",
+    label: "Smart Attendance",
+    mobileLabel: "Attend",
+    icon: CalendarCheck,
+    accent: "var(--feat-attendance)",
+  },
+  {
+    href: "/coach",
+    label: "Smart UPI Coach",
+    mobileLabel: "Coach",
+    icon: Wallet,
+    accent: "var(--feat-coach)",
+  },
+  {
+    href: "/split",
+    label: "Campus Split",
+    mobileLabel: "Split",
+    icon: Users,
+    accent: "var(--feat-split)",
+  },
 ];
 
 const GROWTH_NAV = [
-  { href: "/career", label: "AI Career Lab", icon: FileSearch },
-  { href: "/internhub", label: "Verified InternHub", icon: Briefcase },
+  { href: "/career", label: "AI Career Lab", icon: FileSearch, accent: "var(--feat-career)" },
+  {
+    href: "/internhub",
+    label: "Verified InternHub",
+    icon: Briefcase,
+    accent: "var(--feat-internhub)",
+  },
 ];
 
 const SYSTEM_NAV = [
-  { href: "/settings", label: "Settings", icon: Settings },
-  { href: "/privacy", label: "Privacy Center", icon: ShieldCheck },
+  { href: "/settings", label: "Settings", icon: Settings, accent: "var(--text-secondary)" },
+  { href: "/privacy", label: "Privacy Center", icon: ShieldCheck, accent: "var(--text-secondary)" },
 ];
 
 interface BreadcrumbItem {
@@ -184,25 +207,25 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to main content
       </a>
 
-      {/* Desktop Collapsible Sidebar */}
+      {/* Desktop Collapsible Pixel HUD Sidebar */}
       <aside
         aria-label="Desktop sidebar"
         className={cn(
-          "fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-card)] transition-[width] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] lg:flex",
+          "fixed inset-y-0 left-0 z-30 hidden flex-col border-r-2 border-[var(--border-subtle)] bg-[var(--bg-elevated)] transition-[width] duration-150 lg:flex",
           collapsed ? "w-[72px]" : "w-60"
         )}
       >
-        <div className="flex h-14 items-center justify-between border-b border-[var(--border-subtle)] px-3">
+        <div className="flex h-14 items-center justify-between border-b-2 border-[var(--border-subtle)] px-3">
           <Link
             href="/"
-            className="flex min-h-10 items-center gap-2.5 overflow-hidden rounded-lg px-1"
+            className="flex min-h-10 items-center gap-2.5 overflow-hidden px-1"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-bg)] font-display text-xs font-bold tracking-tight text-[var(--accent-fg)]">
+            <span className="retro flex h-8 w-8 shrink-0 items-center justify-center border-2 border-[var(--border-strong)] bg-[var(--accent-bg)] text-[10px] font-bold text-[var(--accent-fg)] shadow-[2px_2px_0_0_#000]">
               360
             </span>
             {!collapsed && (
-              <span className="truncate font-display text-sm font-semibold tracking-tight">
-                CampusLife 360
+              <span className="truncate font-display text-sm font-bold uppercase tracking-wider">
+                Campus 360
               </span>
             )}
           </Link>
@@ -229,11 +252,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           ].map((group) => (
             <div key={group.label}>
               {!collapsed && (
-                <div className="mb-1.5 px-2.5 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--text-tertiary)]">
-                  {group.label}
+                <div className="mb-1.5 px-2.5 font-display text-[10px] font-bold uppercase tracking-widest text-[var(--text-tertiary)]">
+                  [{group.label}]
                 </div>
               )}
-              <div className="space-y-0.5">
+              <div className="space-y-1">
                 {group.items.map((item) => {
                   const active = isRouteActive(pathname, item.href);
                   const Icon = item.icon;
@@ -244,25 +267,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                       aria-current={active ? "page" : undefined}
                       title={collapsed ? item.label : undefined}
                       className={cn(
-                        "relative flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors duration-150",
+                        "relative flex min-h-9 items-center gap-2.5 border-2 px-2.5 text-xs transition-colors",
                         collapsed && "justify-center px-0",
                         active
-                          ? "bg-[var(--bg-muted)] font-medium text-[var(--text-primary)]"
-                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]/60 hover:text-[var(--text-primary)]"
+                          ? "border-[var(--border-strong)] bg-[var(--accent-bg)] font-bold text-[var(--accent-fg)] shadow-[2px_2px_0_0_#000]"
+                          : "border-transparent text-[var(--text-secondary)] hover:border-[var(--border-subtle)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
                       )}
                     >
-                      {active && !collapsed && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute top-2 bottom-2 left-0 w-0.5 rounded-r bg-[var(--accent-bg)]"
-                        />
-                      )}
                       <Icon
-                        className={cn(
-                          "h-4 w-4 shrink-0",
-                          active ? "text-[var(--accent-bg)]" : "text-[var(--text-secondary)]"
-                        )}
-                        strokeWidth={1.75}
+                        className="h-4 w-4 shrink-0"
+                        style={{ color: active ? "var(--accent-fg)" : item.accent }}
+                        strokeWidth={2}
                         aria-hidden="true"
                       />
                       {!collapsed && <span className="truncate">{item.label}</span>}
@@ -305,7 +320,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       >
         {/* Clean Contextual Top Bar */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/90 px-4 backdrop-blur-sm lg:px-8">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b-2 border-[var(--border-subtle)] bg-[var(--bg-base)] px-4 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href="/"
@@ -377,7 +392,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Mobile Bottom Navigation (360px ergonomic 5-column grid, >=44x44px touch targets) */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 gap-1 border-t border-[var(--border-subtle)] bg-[var(--bg-card)]/95 px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur-sm lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 gap-1 border-t-2 border-[var(--border-subtle)] bg-[var(--bg-card)] px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden"
       >
         {CORE_NAV.map((item) => {
           const active = isRouteActive(pathname, item.href);

@@ -173,38 +173,38 @@ export default function InternHubPage() {
   return (
     <div className="space-y-6">
       {/* Header & Controls */}
-      <Card>
-        <CardContent className="space-y-5">
-          <SectionHeader
-            as="h1"
-            eyebrow="Verified InternHub"
-            title="Student Internship Directory"
-            description={`${data.listings.length} demonstration listings matched against your Career Profile skills. Zero real recruiter partnerships claimed — inspect verification states and scrutiny flags before applying.`}
-            badge={
-              <div className="flex flex-wrap items-center gap-2">
-                <DemoDataBadge label="Demo listings only" />
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-600/20 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium leading-none text-emerald-800 dark:text-[#34d399]">
-                  <BadgeCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  Zero-Fee Policy
-                </span>
-                <StatusPill
-                  status="watch"
-                  label={`${stateCounts.flagged_for_review} flagged for scrutiny`}
-                />
-              </div>
-            }
-            action={
-              <button
-                type="button"
-                aria-expanded={showLegend}
-                onClick={() => setShowLegend((v) => !v)}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)]"
-              >
-                <Info className="h-3.5 w-3.5 text-[var(--accent-bg)]" aria-hidden="true" />
-                <span>{showLegend ? "Hide Verification Guide" : "How Verification Works"}</span>
-              </button>
-            }
-          />
+      <header className="space-y-5 border-b border-[var(--border-subtle)] pb-6">
+        <SectionHeader
+          as="h1"
+          eyebrow="Verified InternHub"
+          accentColor="var(--feat-internhub)"
+          title="Student Internship Directory"
+          description={`${data.listings.length} demonstration listings matched against your Career Profile skills. Zero real recruiter partnerships claimed; inspect verification states and scrutiny flags before applying.`}
+          badge={
+            <div className="flex flex-wrap items-center gap-2">
+              <DemoDataBadge label="Demo listings only" />
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-600/20 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium leading-none text-emerald-800 dark:text-[#34d399]">
+                <BadgeCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                Zero-Fee Policy
+              </span>
+              <StatusPill
+                status="watch"
+                label={`${stateCounts.flagged_for_review} flagged for scrutiny`}
+              />
+            </div>
+          }
+          action={
+            <button
+              type="button"
+              aria-expanded={showLegend}
+              onClick={() => setShowLegend((v) => !v)}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-muted)]"
+            >
+              <Info className="h-3.5 w-3.5 text-[var(--accent-bg)]" aria-hidden="true" />
+              <span>{showLegend ? "Hide Verification Guide" : "How Verification Works"}</span>
+            </button>
+          }
+        />
 
           {/* Transparent Verification State Legend */}
           {showLegend && (
@@ -361,8 +361,7 @@ export default function InternHubPage() {
               </button>
             </div>
           </div>
-        </CardContent>
-      </Card>
+      </header>
 
       {reportBanner && (
         <div

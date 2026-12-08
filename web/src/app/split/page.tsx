@@ -227,7 +227,7 @@ export default function SplitPage() {
                             <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
                               <span>Paid by {exp.paidByName}</span>
                               <span aria-hidden="true">·</span>
-                              <span className="rounded bg-[var(--bg-muted)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
+                              <span className="rounded bg-[var(--bg-muted)] px-1.5 py-0.5 text-[10px] font-semibold">
                                 {exp.splitMode}
                               </span>
                               <span aria-hidden="true">·</span>

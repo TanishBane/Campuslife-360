@@ -511,7 +511,7 @@ export default function TimetablePage() {
           </div>
         ) : (
           <div className="mt-4 space-y-2">
-            <div className="hidden px-3 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-secondary)] lg:grid lg:grid-cols-[100px_1.5fr_95px_240px_1fr] lg:gap-2">
+            <div className="hidden px-3 text-[11px] font-semibold text-[var(--text-secondary)] lg:grid lg:grid-cols-[100px_1.5fr_95px_240px_1fr] lg:gap-2">
               <span>Code</span>
               <span>Subject</span>
               <span>Day</span>
@@ -532,7 +532,7 @@ export default function TimetablePage() {
                     aria-label={`Row ${index + 1} subject code`}
                     value={slot.subjectCode}
                     onChange={(e) => updateRow(index, { subjectCode: e.target.value })}
-                    className="min-h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 text-xs font-semibold uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]"
+                    className="min-h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]"
                   />
                 </label>
 

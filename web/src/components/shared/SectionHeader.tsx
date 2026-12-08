@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 
 export interface SectionHeaderProps {
   eyebrow?: string;
+  accentColor?: string;
   title: string;
   description?: string;
   badge?: ReactNode;
@@ -16,6 +17,7 @@ export interface SectionHeaderProps {
  */
 export function SectionHeader({
   eyebrow,
+  accentColor,
   title,
   description,
   badge,
@@ -34,7 +36,17 @@ export function SectionHeader({
         {(eyebrow || badge) && (
           <div className="flex flex-wrap items-center gap-2">
             {eyebrow && (
-              <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
+              <span
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold"
+                style={{ color: accentColor ?? "var(--text-tertiary)" }}
+              >
+                {accentColor && (
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-2 w-2 shrink-0"
+                    style={{ backgroundColor: accentColor }}
+                  />
+                )}
                 {eyebrow}
               </span>
             )}
