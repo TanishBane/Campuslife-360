@@ -57,6 +57,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${jetbrainsMono.variable} ${silkscreen.variable} ${pressStart.variable}`}
     >

@@ -1,9 +1,9 @@
 import {
-  ArrowRight,
+  ArrowDownRight,
+  ArrowUpRight,
   Briefcase,
   CalendarCheck,
   FileSearch,
-  Gamepad2,
   ShieldCheck,
   Users,
   Wallet,
@@ -14,191 +14,220 @@ import { getHomeDashboard } from "@/db/repositories/dashboard.repo";
 
 export const dynamic = "force-dynamic";
 
-const PLATFORM_FEATURES = [
-  {
-    code: "01",
-    title: "Smart Attendance",
-    tagline: "Timetable OCR, end-of-day swipe review, and deterministic leave-impact math.",
-    href: "/attendance",
-    cta: "Open Attendance",
-    icon: CalendarCheck,
-    accent: "var(--feat-attendance)",
-  },
-  {
-    code: "02",
-    title: "Smart UPI Coach",
-    tagline: "Daily Safe-to-Spend budget, savings goals, and redacted SMS expense tracking.",
-    href: "/coach",
-    cta: "Open UPI Coach",
-    icon: Wallet,
-    accent: "var(--feat-coach)",
-  },
-  {
-    code: "03",
-    title: "Campus Split",
-    tagline: "Equal or itemized group bills with minimal-transfer settlements.",
-    href: "/split",
-    cta: "Open Splits",
-    icon: Users,
-    accent: "var(--feat-split)",
-  },
-  {
-    code: "04",
-    title: "AI Career Lab",
-    tagline: "ATS keyword scoring, grounded bullet rewrites, and structured mock interviews.",
-    href: "/career",
-    cta: "Open Career Lab",
-    icon: FileSearch,
-    accent: "var(--feat-career)",
-  },
-  {
-    code: "05",
-    title: "Verified InternHub",
-    tagline: "Skill-matched student internships with transparent scrutiny flags.",
-    href: "/internhub",
-    cta: "Browse InternHub",
-    icon: Briefcase,
-    accent: "var(--feat-internhub)",
-  },
-];
+function CampusPixelArt({ collegeName }: { collegeName: string }) {
+  return (
+    <div className="pixel-campus" aria-hidden="true">
+      <div className="pixel-campus__sky">
+        <span className="pixel-campus__sun" />
+        <span className="pixel-campus__cloud pixel-campus__cloud--one" />
+        <span className="pixel-campus__cloud pixel-campus__cloud--two" />
+        <span className="pixel-campus__spark pixel-campus__spark--one">✦</span>
+        <span className="pixel-campus__spark pixel-campus__spark--two">✳</span>
+        <svg
+          className="pixel-campus__building"
+          viewBox="0 0 320 270"
+          role="presentation"
+          shapeRendering="crispEdges"
+        >
+          <path d="M28 239h264v16H28z" fill="#070709" />
+          <path d="M49 218h222v21H49z" fill="#a1a1aa" />
+          <path d="M67 140h188v78H67z" fill="#f4f4f5" />
+          <path d="M54 126h214v17H54z" fill="#d4d4d8" />
+          <path d="M75 109h171v17H75z" fill="#f4f4f5" />
+          <path d="M96 91h129v18H96z" fill="#f4f4f5" />
+          <path d="M120 72h81v19h-81z" fill="#d4d4d8" />
+          <path d="M147 48h27v24h-27z" fill="#e4e4e7" />
+          <path d="M154 33h13v15h-13z" fill="#e4e4e7" />
+          <path d="M79 155h25v31H79zM127 155h25v31h-25zM175 155h25v31h-25zM223 155h25v31h-25z" fill="#18181b" />
+          <path d="M87 163h9v15h-9zM135 163h9v15h-9zM183 163h9v15h-9zM231 163h9v15h-9z" fill="#e4e4e7" />
+          <path d="M145 194h30v44h-30z" fill="#18181b" />
+          <path d="M53 211h-18v-33h18zM267 211h18v-33h-18z" fill="#a1a1aa" />
+          <path d="M44 173h13v38H44zM263 173h13v38h-13z" fill="#a1a1aa" />
+          <path d="M19 210h31v10H19zM270 210h31v10h-31z" fill="#070709" />
+          <path d="M9 220h24v10H9zM288 220h24v10h-24z" fill="#070709" />
+          <path d="M38 229h15v10H38zM267 229h15v10h-15z" fill="#070709" />
+          <path d="M5 239h24v10H5zM291 239h24v10h-24z" fill="#070709" />
+        </svg>
+        <div className="pixel-campus__sign">CAMPUS<br />LIFE</div>
+        <span className="pixel-campus__ground" />
+      </div>
+      <div className="pixel-campus__caption">
+        <span className="pixel-campus__caption-mark" />
+        <span>{collegeName}</span>
+        <span className="pixel-campus__caption-year">YOUR CAMPUS, IN PLAY</span>
+      </div>
+    </div>
+  );
+}
 
 export default async function HomePage() {
   const data = await getHomeDashboard();
-  const { profile, academic, money, split } = data;
-  const overallPctLabel =
-    academic.overallPercentage !== null ? `${academic.overallPercentage.toFixed(1)}%` : "0.0%";
+  const { profile, academic, money, split, career } = data;
+  const overallPct = academic.overallPercentage?.toFixed(1) ?? "0.0";
+  const attendanceStatus = academic.overallStatus;
+  const attendanceLabel = {
+    no_data: "No data yet",
+    safe: "On track",
+    watch: "Getting close",
+    danger: "Needs a look",
+  }[attendanceStatus];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-12 py-4 sm:py-8">
-      {/* Spacious 2D Pixel Platform Introduction */}
-      <section aria-label="Platform introduction" className="pixel-frame p-6 sm:p-10">
-        <div className="space-y-6">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="retro inline-flex items-center gap-1.5 border-2 border-[var(--border-strong)] bg-[var(--accent-bg)] px-2.5 py-1 text-[10px] font-bold text-[var(--accent-fg)]">
-              <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
-              CAMPUSLIFE 360
-            </span>
+    <div className="campus-home">
+      <section className="campus-hero" aria-labelledby="home-title">
+        <div className="campus-hero__copy">
+          <div className="campus-hero__eyebrow">
+            <span className="pixel-dot" aria-hidden="true" />
+            <span>Campus life, in one place</span>
+          </div>
+          <div className="campus-hero__badges">
             <DemoDataBadge />
             <PrototypeBadge label="Prototype · Local SQLite" />
           </div>
-
-          <div className="space-y-3">
-            <h1 className="retro text-2xl leading-snug font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
-              MONEY SMARTER.
-              <br />
-              ATTENDANCE CLEARER.
-              <br />
-              CAREERS STRONGER.
-            </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-              An integrated student operating system for {profile.collegeName} ({profile.branch}).
-              Manage classes, daily budgets, group splits, and internship prep in one cohesive
-              pixel-arcade workspace.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Link
-              href="/attendance"
-              className="pixel-btn interactive-press inline-flex min-h-11 items-center gap-2 bg-[var(--accent-bg)] px-5 py-2.5 font-display text-xs font-bold uppercase tracking-wider text-[var(--accent-fg)]"
-            >
-              Start Exploring
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <h1 id="home-title" className="campus-hero__title">
+            Make your
+            <br />
+            college days
+            <br />
+            <span>count.</span>
+          </h1>
+          <p className="campus-hero__description">
+            Keep attendance in check, split the bill, and find your next opportunity—all from
+            one little corner of campus.
+          </p>
+          <div className="campus-hero__actions">
+            <Link className="pixel-button pixel-button--primary" href="/attendance">
+              Check attendance
+              <ArrowUpRight size={17} aria-hidden="true" />
             </Link>
-            <Link
-              href="/settings"
-              className="interactive-press inline-flex min-h-11 items-center gap-2 border-2 border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2.5 font-display text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] hover:bg-[var(--bg-muted)]"
-            >
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              Profile &amp; Privacy
+            <Link className="pixel-button pixel-button--quiet" href="#campus-tools">
+              Explore the tools
+              <ArrowDownRight size={16} aria-hidden="true" />
             </Link>
           </div>
-
-          {/* Minimal Live Snapshot Strip */}
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t-2 border-[var(--border-subtle)] pt-5 text-xs text-[var(--text-secondary)]">
-            <span>
-              Player: <strong className="text-[var(--text-primary)]">{profile.name}</strong>
-            </span>
-            <span className="tabular-nums">
-              Attendance:{" "}
-              <strong style={{ color: "var(--feat-attendance)" }}>{overallPctLabel}</strong>
-            </span>
-            <span className="tabular-nums">
-              Safe-to-Spend:{" "}
-              <strong style={{ color: "var(--feat-coach)" }}>
-                ₹{money.safeToSpendTodayInr.toLocaleString("en-IN")}/day
-              </strong>
-            </span>
-            <span className="tabular-nums">
-              Pending Splits:{" "}
-              <strong style={{ color: "var(--feat-split)" }}>
-                {split.pendingSettlementsCount}
-              </strong>
-            </span>
+          <div className="campus-hero__privacy">
+            <ShieldCheck size={15} aria-hidden="true" />
+            Your data stays on this device
           </div>
         </div>
+        <CampusPixelArt collegeName={profile.collegeName} />
+        <div className="campus-hero__edge" aria-hidden="true" />
       </section>
 
-      {/* 5 Platform Features — Each with its own Accent Color on Grayscale */}
-      <section aria-label="Platform features" className="space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-2">
+      <section id="campus-tools" className="campus-tools" aria-labelledby="tools-title">
+        <div className="campus-section-heading">
           <div>
-            <h2 className="retro text-sm font-bold uppercase text-[var(--text-primary)] sm:text-base">
-              FIVE CORE MODULES
-            </h2>
-            <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              Each utility pairs the monochrome pixel frame with its own signature color.
-            </p>
+            <p className="campus-section-heading__kicker">THE STUDENT TOOLKIT</p>
+            <h2 id="tools-title">A little help for the big stuff.</h2>
           </div>
+          <Link className="campus-section-heading__link" href="/privacy">
+            Meet the privacy center <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {PLATFORM_FEATURES.map((feat) => {
-            const Icon = feat.icon;
-            return (
-              <Link
-                key={feat.href}
-                href={feat.href}
-                className="micro-lift flex flex-col justify-between border-2 border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <span
-                      className="flex h-10 w-10 items-center justify-center border-2 bg-[var(--bg-base)]"
-                      style={{ borderColor: feat.accent, color: feat.accent }}
-                    >
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <span
-                      className="retro border-2 px-2 py-0.5 text-[9px] font-bold"
-                      style={{ borderColor: feat.accent, color: feat.accent }}
-                    >
-                      MOD-{feat.code}
-                    </span>
-                  </div>
+        <div className="campus-tool-grid">
+          <Link href="/attendance" className="campus-tool campus-tool--attendance">
+            <div className="campus-tool__topline">
+              <span className="campus-tool__icon campus-tool__icon--attendance">
+                <CalendarCheck size={18} aria-hidden="true" />
+              </span>
+              <span className="campus-tool__index">01 / SHOW UP</span>
+              <ArrowUpRight className="campus-tool__arrow" size={18} aria-hidden="true" />
+            </div>
+            <div className="campus-tool__title-line">
+              <div>
+                <h3>Smart attendance</h3>
+                <p>Know where you stand before you skip.</p>
+              </div>
+              <span className="campus-tool__number">{overallPct}<small>%</small></span>
+            </div>
+            <div
+              className="campus-meter"
+              role="meter"
+              aria-label="Overall attendance"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Number(overallPct)}
+              aria-valuetext={`${overallPct}% attendance; the threshold is ${academic.threshold}%`}
+            >
+              <span style={{ width: `${Math.min(Number(overallPct), 100)}%` }} />
+              <i aria-hidden="true" />
+            </div>
+            <div className="campus-tool__footline">
+              <span className={`campus-status campus-status--${attendanceStatus}`}>
+                {attendanceLabel}
+              </span>
+              <span>{academic.pendingReviewCount} sessions to review · {academic.threshold}% threshold</span>
+            </div>
+          </Link>
 
-                  <div>
-                    <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                      {feat.title}
-                    </h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                      {feat.tagline}
-                    </p>
-                  </div>
-                </div>
+          <Link href="/split" className="campus-tool campus-tool--split">
+            <div className="campus-tool__topline">
+              <span className="campus-tool__icon campus-tool__icon--split">
+                <Users size={18} aria-hidden="true" />
+              </span>
+              <span className="campus-tool__index">02 / CHIP IN</span>
+              <ArrowUpRight className="campus-tool__arrow" size={18} aria-hidden="true" />
+            </div>
+            <h3>Campus Split</h3>
+            <p>Good plans. Fair shares. No awkward maths.</p>
+            <div className="campus-tool__stat-row">
+              <span className="campus-tool__number">{split.groupCount}</span>
+              <span>active groups<br />for your crew</span>
+            </div>
+          </Link>
 
-                <div
-                  className="mt-5 inline-flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-wider"
-                  style={{ color: feat.accent }}
-                >
-                  <span>{feat.cta}</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </div>
-              </Link>
-            );
-          })}
+          <Link href="/coach" className="campus-tool campus-tool--money">
+            <div className="campus-tool__topline">
+              <span className="campus-tool__icon campus-tool__icon--money">
+                <Wallet size={18} aria-hidden="true" />
+              </span>
+              <span className="campus-tool__index">03 / KEEP BALANCE</span>
+              <ArrowUpRight className="campus-tool__arrow" size={18} aria-hidden="true" />
+            </div>
+            <h3>Smart UPI Coach</h3>
+            <p>Know today’s safe-to-spend number.</p>
+            <div className="campus-tool__number campus-tool__money-value">
+              <small>₹</small>{money.safeToSpendTodayInr.toLocaleString("en-IN")}
+            </div>
+            <span className="campus-tool__note">₹{money.spentTotalInr.toLocaleString("en-IN")} logged this month · Manual tracking</span>
+          </Link>
+
+          <Link href="/career" className="campus-tool campus-tool--career">
+            <div className="campus-tool__topline">
+              <span className="campus-tool__icon campus-tool__icon--career">
+                <FileSearch size={18} aria-hidden="true" />
+              </span>
+              <span className="campus-tool__index">04 / LEVEL UP</span>
+              <ArrowUpRight className="campus-tool__arrow" size={18} aria-hidden="true" />
+            </div>
+            <h3>AI Career Lab</h3>
+            <p>Make your experience sound like you.</p>
+            <span className="campus-tool__text-link">{career.resumeReady ? "Continue your resume review" : "Start a resume review"} <ArrowUpRight size={14} aria-hidden="true" /></span>
+          </Link>
+
+          <Link href="/internhub" className="campus-tool campus-tool--internhub">
+            <div className="campus-tool__topline">
+              <span className="campus-tool__icon campus-tool__icon--internhub">
+                <Briefcase size={18} aria-hidden="true" />
+              </span>
+              <span className="campus-tool__index">05 / FIND YOUR NEXT</span>
+              <ArrowUpRight className="campus-tool__arrow" size={18} aria-hidden="true" />
+            </div>
+            <h3>Verified InternHub</h3>
+            <p>Find a start. Spot the red flags.</p>
+            <div className="campus-tool__footline campus-tool__footline--interns">
+              <span><b>{career.topRecommendations.length}</b> verified picks to explore</span>
+              <span className="campus-tool__flag">Review every listing</span>
+            </div>
+          </Link>
         </div>
       </section>
+
+      <footer className="campus-home-footer">
+        <span><span className="pixel-dot" aria-hidden="true" /> Made for student life at {profile.collegeName}</span>
+        <span>Prototype · Demo data may not reflect live information</span>
+      </footer>
     </div>
   );
 }
