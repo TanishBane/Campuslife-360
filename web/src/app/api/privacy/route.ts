@@ -7,18 +7,23 @@ import {
   updateConsent,
   updateRecruiterShare,
 } from "@/db/repositories/privacy.repo";
+import { apiErrorResponse, parseJsonBody } from "@/lib/api-response";
 
 export async function GET(request: NextRequest) {
-  if (request.nextUrl.searchParams.get("export") === "json") {
-    const bundle = await exportAllUserData();
-    return new NextResponse(JSON.stringify(bundle, null, 2), {
-      headers: {
-        "Content-Type": "application/json; charset=utf-8",
-        "Content-Disposition": 'attachment; filename="campuslife360-export.json"',
-      },
-    });
+  try {
+    if (request.nextUrl.searchParams.get("export") === "json") {
+      const bundle = await exportAllUserData();
+      return new NextResponse(JSON.stringify(bundle, null, 2), {
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Content-Disposition": 'attachment; filename="campuslife360-export.json"',
+        },
+      });
+    }
+    return NextResponse.json(await getPrivacyDashboard());
+  } catch (err) {
+    return apiErrorResponse(err);
   }
-  return NextResponse.json(await getPrivacyDashboard());
 }
 
 const privacyActionSchema = z.discriminatedUnion("action", [
@@ -39,24 +44,24 @@ const privacyActionSchema = z.discriminatedUnion("action", [
 ]);
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const parsed = privacyActionSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
-  }
+  try {
+    const data = await parseJsonBody(request, privacyActionSchema);
 
-  if (parsed.data.action === "toggle_consent") {
-    await updateConsent(parsed.data.domain, parsed.data.granted);
-  } else if (parsed.data.action === "toggle_recruiter_field") {
-    await updateRecruiterShare({
-      shareHeadline: parsed.data.shareHeadline,
-      shareSkills: parsed.data.shareSkills,
-      shareProjects: parsed.data.shareProjects,
-    });
-  } else {
-    await deleteAllUserData();
-    return NextResponse.json({ deleted: true });
-  }
+    if (data.action === "toggle_consent") {
+      await updateConsent(data.domain, data.granted);
+    } else if (data.action === "toggle_recruiter_field") {
+      await updateRecruiterShare({
+        shareHeadline: data.shareHeadline,
+        shareSkills: data.shareSkills,
+        shareProjects: data.shareProjects,
+      });
+    } else {
+      await deleteAllUserData();
+      return NextResponse.json({ deleted: true });
+    }
 
-  return NextResponse.json(await getPrivacyDashboard());
+    return NextResponse.json(await getPrivacyDashboard());
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }

@@ -18,18 +18,25 @@ export const sqliteClient = createClient({ url: dbUrl });
 export const db = drizzle(sqliteClient, { schema });
 
 let initialized = false;
+let initPromise: Promise<void> | null = null;
 
 const INIT_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS student_settings (
     id INTEGER PRIMARY KEY,
-    student_name TEXT NOT NULL DEFAULT 'Aarav Mehta (Demo)',
+    student_name TEXT NOT NULL DEFAULT 'Tanish Sharma (Demo)',
     college_name TEXT NOT NULL DEFAULT 'NM College, Vile Parle, Mumbai',
+    branch TEXT NOT NULL DEFAULT 'B.Sc. AI & Data Analytics',
+    semester TEXT NOT NULL DEFAULT 'Semester VI (TY)',
     attendance_threshold INTEGER NOT NULL DEFAULT 75,
     campus_lat REAL NOT NULL DEFAULT 19.1032,
     campus_lng REAL NOT NULL DEFAULT 72.8369,
     campus_radius_meters INTEGER NOT NULL DEFAULT 250,
     simulate_campus_presence INTEGER NOT NULL DEFAULT 0,
-    demo_day_offset INTEGER NOT NULL DEFAULT 0
+    demo_day_offset INTEGER NOT NULL DEFAULT 0,
+    notify_attendance_risk INTEGER NOT NULL DEFAULT 1,
+    notify_eod_review INTEGER NOT NULL DEFAULT 1,
+    notify_budget_nudges INTEGER NOT NULL DEFAULT 1,
+    notify_split_reminders INTEGER NOT NULL DEFAULT 1
   )`,
   `CREATE TABLE IF NOT EXISTS subjects (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -101,6 +108,15 @@ const INIT_STATEMENTS = [
     category TEXT NOT NULL,
     created_from_correction INTEGER NOT NULL DEFAULT 0
   )`,
+  `CREATE TABLE IF NOT EXISTS savings_goals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    label TEXT NOT NULL,
+    target_inr REAL NOT NULL,
+    saved_inr REAL NOT NULL DEFAULT 0,
+    target_date TEXT NOT NULL DEFAULT '',
+    is_demo INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS split_groups (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -143,6 +159,7 @@ const INIT_STATEMENTS = [
     id INTEGER PRIMARY KEY,
     headline TEXT NOT NULL DEFAULT 'B.Sc. AI & Data Analytics Student • NM College',
     skills_json TEXT NOT NULL DEFAULT '[]',
+    interests_json TEXT NOT NULL DEFAULT '[]',
     projects_json TEXT NOT NULL DEFAULT '[]',
     resume_text TEXT NOT NULL DEFAULT '',
     share_headline INTEGER NOT NULL DEFAULT 1,
@@ -174,10 +191,16 @@ const INIT_STATEMENTS = [
     company TEXT NOT NULL,
     company_domain TEXT NOT NULL,
     contact_email TEXT NOT NULL,
+    recruiter_name TEXT NOT NULL DEFAULT 'Campus Hiring Team',
     location TEXT NOT NULL,
+    work_mode TEXT NOT NULL DEFAULT 'Hybrid',
+    duration_label TEXT NOT NULL DEFAULT '3 months',
     stipend_inr INTEGER NOT NULL,
     stipend_label TEXT NOT NULL,
     requires_fee INTEGER NOT NULL DEFAULT 0,
+    eligibility TEXT NOT NULL DEFAULT 'TY / SY B.Sc. AI, CS, IT or related field',
+    deadline TEXT NOT NULL DEFAULT '2026-12-30',
+    verification_state TEXT NOT NULL DEFAULT 'basic_checked',
     skills_json TEXT NOT NULL,
     description TEXT NOT NULL,
     risk_flags_json TEXT NOT NULL DEFAULT '[]',
@@ -197,10 +220,51 @@ const INIT_STATEMENTS = [
   )`,
 ];
 
+const MIGRATION_COLUMNS: Array<[string, string, string]> = [
+  ["student_settings", "branch", "TEXT NOT NULL DEFAULT 'B.Sc. AI & Data Analytics'"],
+  ["student_settings", "semester", "TEXT NOT NULL DEFAULT 'Semester VI (TY)'"],
+  ["student_settings", "notify_attendance_risk", "INTEGER NOT NULL DEFAULT 1"],
+  ["student_settings", "notify_eod_review", "INTEGER NOT NULL DEFAULT 1"],
+  ["student_settings", "notify_budget_nudges", "INTEGER NOT NULL DEFAULT 1"],
+  ["student_settings", "notify_split_reminders", "INTEGER NOT NULL DEFAULT 1"],
+  ["career_profiles", "interests_json", "TEXT NOT NULL DEFAULT '[]'"],
+  ["internship_listings", "recruiter_name", "TEXT NOT NULL DEFAULT 'Campus Hiring Team'"],
+  ["internship_listings", "work_mode", "TEXT NOT NULL DEFAULT 'Hybrid'"],
+  ["internship_listings", "duration_label", "TEXT NOT NULL DEFAULT '3 months'"],
+  ["internship_listings", "eligibility", "TEXT NOT NULL DEFAULT 'TY / SY B.Sc. AI, CS, IT or related field'"],
+  ["internship_listings", "deadline", "TEXT NOT NULL DEFAULT '2026-12-30'"],
+  ["internship_listings", "verification_state", "TEXT NOT NULL DEFAULT 'basic_checked'"],
+];
+
+async function ensureColumns(): Promise<void> {
+  const tableColumns = new Map<string, Set<string>>();
+  for (const [table, column, definition] of MIGRATION_COLUMNS) {
+    let cols = tableColumns.get(table);
+    if (!cols) {
+      const info = await sqliteClient.execute(`PRAGMA table_info(${table});`);
+      cols = new Set(info.rows.map((r) => String(r.name)));
+      tableColumns.set(table, cols);
+    }
+    if (!cols.has(column)) {
+      await sqliteClient.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition};`);
+      cols.add(column);
+    }
+  }
+}
+
 export async function ensureDbReady(): Promise<void> {
   if (initialized) return;
-  for (const stmt of INIT_STATEMENTS) {
-    await sqliteClient.execute(stmt);
+  if (!initPromise) {
+    initPromise = (async () => {
+      await sqliteClient.execute("PRAGMA foreign_keys = ON;");
+      for (const stmt of INIT_STATEMENTS) {
+        await sqliteClient.execute(stmt);
+      }
+      await ensureColumns();
+      initialized = true;
+    })().finally(() => {
+      initPromise = null;
+    });
   }
-  initialized = true;
+  await initPromise;
 }

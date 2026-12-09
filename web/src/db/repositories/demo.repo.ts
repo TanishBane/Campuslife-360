@@ -30,7 +30,7 @@ export async function getDemoState(): Promise<DemoState> {
     .where(eq(attendanceEntries.status, "suggested"));
 
   return {
-    studentName: settings?.studentName ?? "Aarav Mehta (Demo)",
+    studentName: settings?.studentName ?? "Tanish Sharma (Demo)",
     collegeName: settings?.collegeName ?? "NM College, Mumbai",
     simulateCampusPresence: settings?.simulateCampusPresence ?? false,
     demoDayOffset: settings?.demoDayOffset ?? 0,
@@ -41,10 +41,20 @@ export async function getDemoState(): Promise<DemoState> {
 
 export async function toggleSimulatePresence(enabled: boolean): Promise<DemoState> {
   await ensureDbReady();
-  await db
-    .update(studentSettings)
-    .set({ simulateCampusPresence: enabled })
-    .where(eq(studentSettings.id, 1));
+  const [existing] = await db.select().from(studentSettings).where(eq(studentSettings.id, 1));
+  if (!existing) {
+    await db.insert(studentSettings).values({
+      id: 1,
+      studentName: "Student",
+      collegeName: "NM College, Vile Parle, Mumbai",
+      simulateCampusPresence: enabled,
+    });
+  } else {
+    await db
+      .update(studentSettings)
+      .set({ simulateCampusPresence: enabled })
+      .where(eq(studentSettings.id, 1));
+  }
 
   if (enabled) {
     const now = new Date();
@@ -64,10 +74,19 @@ export async function advanceDemoDay(): Promise<DemoState> {
   const [settings] = await db.select().from(studentSettings).where(eq(studentSettings.id, 1));
   const nextOffset = (settings?.demoDayOffset ?? 0) + 1;
 
-  await db
-    .update(studentSettings)
-    .set({ demoDayOffset: nextOffset })
-    .where(eq(studentSettings.id, 1));
+  if (!settings) {
+    await db.insert(studentSettings).values({
+      id: 1,
+      studentName: "Student",
+      collegeName: "NM College, Vile Parle, Mumbai",
+      demoDayOffset: nextOffset,
+    });
+  } else {
+    await db
+      .update(studentSettings)
+      .set({ demoDayOffset: nextOffset })
+      .where(eq(studentSettings.id, 1));
+  }
 
   const targetDate = new Date();
   targetDate.setDate(targetDate.getDate() + nextOffset);
@@ -79,9 +98,15 @@ export async function advanceDemoDay(): Promise<DemoState> {
     .select()
     .from(timetableSlots)
     .where(eq(timetableSlots.weekday, effectiveWeekday));
+  const existingForDate = await db
+    .select()
+    .from(attendanceEntries)
+    .where(eq(attendanceEntries.sessionDate, dateStr));
+  const existingSlotIds = new Set(existingForDate.map((e) => e.slotId));
 
   const source = settings?.simulateCampusPresence ? "geofence" : "demo";
   for (const slot of daySlots) {
+    if (existingSlotIds.has(slot.id)) continue;
     await db.insert(attendanceEntries).values({
       subjectId: slot.subjectId,
       slotId: slot.id,

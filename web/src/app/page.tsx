@@ -1,236 +1,203 @@
-import { Briefcase, CalendarCheck, FileSearch, ShieldCheck, Users, Wallet } from "lucide-react";
-import Link from "next/link";
-import { PrototypeBadge, StatusBadge } from "@/components/shared/Badges";
-import { db, ensureDbReady } from "@/db";
 import {
-  attendanceEntries,
-  budgetProfiles,
-  expenses,
-  internshipListings,
-  splitGroups,
-  subjects,
-} from "@/db/schema.sqlite";
-import { seedDemoData } from "@/db/seed";
-import { eq } from "drizzle-orm";
+  ArrowRight,
+  Briefcase,
+  CalendarCheck,
+  FileSearch,
+  Gamepad2,
+  ShieldCheck,
+  Users,
+  Wallet,
+} from "lucide-react";
+import Link from "next/link";
+import { DemoDataBadge, PrototypeBadge } from "@/components/shared";
+import { getHomeDashboard } from "@/db/repositories/dashboard.repo";
 
 export const dynamic = "force-dynamic";
 
-export default async function DashboardPage() {
-  await ensureDbReady();
-  await seedDemoData(false);
+const PLATFORM_FEATURES = [
+  {
+    code: "01",
+    title: "Smart Attendance",
+    tagline: "Timetable OCR, end-of-day swipe review, and deterministic leave-impact math.",
+    href: "/attendance",
+    cta: "Open Attendance",
+    icon: CalendarCheck,
+    accent: "var(--feat-attendance)",
+  },
+  {
+    code: "02",
+    title: "Smart UPI Coach",
+    tagline: "Daily Safe-to-Spend budget, savings goals, and redacted SMS expense tracking.",
+    href: "/coach",
+    cta: "Open UPI Coach",
+    icon: Wallet,
+    accent: "var(--feat-coach)",
+  },
+  {
+    code: "03",
+    title: "Campus Split",
+    tagline: "Equal or itemized group bills with minimal-transfer settlements.",
+    href: "/split",
+    cta: "Open Splits",
+    icon: Users,
+    accent: "var(--feat-split)",
+  },
+  {
+    code: "04",
+    title: "AI Career Lab",
+    tagline: "ATS keyword scoring, grounded bullet rewrites, and structured mock interviews.",
+    href: "/career",
+    cta: "Open Career Lab",
+    icon: FileSearch,
+    accent: "var(--feat-career)",
+  },
+  {
+    code: "05",
+    title: "Verified InternHub",
+    tagline: "Skill-matched student internships with transparent scrutiny flags.",
+    href: "/internhub",
+    cta: "Browse InternHub",
+    icon: Briefcase,
+    accent: "var(--feat-internhub)",
+  },
+];
 
-  const [subjectRows, pendingRows, budgetRows, expenseRows, groupRows, listingRows] =
-    await Promise.all([
-      db.select().from(subjects),
-      db.select().from(attendanceEntries).where(eq(attendanceEntries.status, "suggested")),
-      db.select().from(budgetProfiles),
-      db.select().from(expenses),
-      db.select().from(splitGroups),
-      db.select().from(internshipListings),
-    ]);
-
-  const totalConducted = subjectRows.reduce((s, r) => s + r.initialConducted, 0);
-  const totalAttended = subjectRows.reduce((s, r) => s + r.initialAttended, 0);
-  const overallPct =
-    totalConducted > 0 ? ((totalAttended / totalConducted) * 100).toFixed(1) : "0.0";
-
-  const budget = budgetRows[0];
-  const spentTotal = expenseRows.reduce((s, e) => s + e.amountInr, 0);
-  const discretionaryPool = budget
-    ? Math.max(0, budget.monthlyAllowanceInr - budget.fixedCostsInr - budget.savingsGoalInr)
-    : 5000;
-  const remainingMonth = Math.max(0, discretionaryPool - spentTotal);
-  const safePerDay = Math.round(remainingMonth / 15);
-
-  const flaggedCount = listingRows.filter((l) => JSON.parse(l.riskFlagsJson).length > 0).length;
+export default async function HomePage() {
+  const data = await getHomeDashboard();
+  const { profile, academic, money, split } = data;
+  const overallPctLabel =
+    academic.overallPercentage !== null ? `${academic.overallPercentage.toFixed(1)}%` : "0.0%";
 
   return (
-    <div className="space-y-8">
-      <section className="glass-card rounded-2xl p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <PrototypeBadge />
-            <h1 className="mt-4 max-w-3xl font-display text-2xl font-medium leading-tight sm:text-3xl">
-              Attendance, spending and career plans for NM College students
+    <div className="mx-auto max-w-5xl space-y-12 py-4 sm:py-8">
+      {/* Spacious 2D Pixel Platform Introduction */}
+      <section aria-label="Platform introduction" className="pixel-frame p-6 sm:p-10">
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="retro inline-flex items-center gap-1.5 border-2 border-[var(--border-strong)] bg-[var(--accent-bg)] px-2.5 py-1 text-[10px] font-bold text-[var(--accent-fg)]">
+              <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
+              CAMPUSLIFE 360
+            </span>
+            <DemoDataBadge />
+            <PrototypeBadge label="Prototype · Local SQLite" />
+          </div>
+
+          <div className="space-y-3">
+            <h1 className="retro text-2xl leading-snug font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
+              MONEY SMARTER.
+              <br />
+              ATTENDANCE CLEARER.
+              <br />
+              CAREERS STRONGER.
             </h1>
-            <p className="mt-2 text-sm text-[var(--text-secondary)]">
-              NM College · Vile Parle
+            <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+              An integrated student operating system for {profile.collegeName} ({profile.branch}).
+              Manage classes, daily budgets, group splits, and internship prep in one cohesive
+              pixel-arcade workspace.
             </p>
           </div>
-          <Link
-            href="/privacy"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2 text-sm font-medium transition-colors duration-150 hover:bg-[var(--bg-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]"
-          >
-            <ShieldCheck
-              className="h-4 w-4 text-[var(--text-secondary)]"
-              strokeWidth={1.5}
-              aria-hidden="true"
-            />
-            Privacy Center
-          </Link>
+
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Link
+              href="/attendance"
+              className="pixel-btn interactive-press inline-flex min-h-11 items-center gap-2 bg-[var(--accent-bg)] px-5 py-2.5 font-display text-xs font-bold uppercase tracking-wider text-[var(--accent-fg)]"
+            >
+              Start Exploring
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/settings"
+              className="interactive-press inline-flex min-h-11 items-center gap-2 border-2 border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2.5 font-display text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] hover:bg-[var(--bg-muted)]"
+            >
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              Profile &amp; Privacy
+            </Link>
+          </div>
+
+          {/* Minimal Live Snapshot Strip */}
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t-2 border-[var(--border-subtle)] pt-5 text-xs text-[var(--text-secondary)]">
+            <span>
+              Player: <strong className="text-[var(--text-primary)]">{profile.name}</strong>
+            </span>
+            <span className="tabular-nums">
+              Attendance:{" "}
+              <strong style={{ color: "var(--feat-attendance)" }}>{overallPctLabel}</strong>
+            </span>
+            <span className="tabular-nums">
+              Safe-to-Spend:{" "}
+              <strong style={{ color: "var(--feat-coach)" }}>
+                ₹{money.safeToSpendTodayInr.toLocaleString("en-IN")}/day
+              </strong>
+            </span>
+            <span className="tabular-nums">
+              Pending Splits:{" "}
+              <strong style={{ color: "var(--feat-split)" }}>
+                {split.pendingSettlementsCount}
+              </strong>
+            </span>
+          </div>
         </div>
       </section>
 
-      <section aria-label="Five Pillars Overview" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <Link
-          href="/attendance"
-          className="glass-card flex flex-col justify-between rounded-2xl p-6 transition-colors duration-150 hover:bg-[var(--bg-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)] md:col-span-2 xl:col-span-2"
-        >
-          <div className="flex items-start gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center text-[var(--text-secondary)]">
-              <CalendarCheck className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="font-display text-lg font-medium">Smart Attendance</h2>
-              <p className="text-xs text-[var(--text-secondary)]">
-                Attendance totals and leave impact
-              </p>
-            </div>
+      {/* 5 Platform Features — Each with its own Accent Color on Grayscale */}
+      <section aria-label="Platform features" className="space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="retro text-sm font-bold uppercase text-[var(--text-primary)] sm:text-base">
+              FIVE CORE MODULES
+            </h2>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              Each utility pairs the monochrome pixel frame with its own signature color.
+            </p>
           </div>
+        </div>
 
-          <div className="mt-6 grid gap-6 border-t border-[var(--border-subtle)] pt-4 sm:grid-cols-3">
-            <div>
-              <div className="text-xs text-[var(--text-secondary)]">Overall attendance</div>
-              <div className="mt-1 font-display text-3xl font-medium tabular-nums">{overallPct}%</div>
-              <div
-                className="relative mt-3 h-1.5 rounded-full bg-[var(--bg-muted)]"
-                role="meter"
-                aria-label="Overall attendance"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Number(overallPct)}
-                aria-valuetext={`${overallPct}% attendance; the threshold is 75%`}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {PLATFORM_FEATURES.map((feat) => {
+            const Icon = feat.icon;
+            return (
+              <Link
+                key={feat.href}
+                href={feat.href}
+                className="micro-lift flex flex-col justify-between border-2 border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
               >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <span
+                      className="flex h-10 w-10 items-center justify-center border-2 bg-[var(--bg-base)]"
+                      style={{ borderColor: feat.accent, color: feat.accent }}
+                    >
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span
+                      className="retro border-2 px-2 py-0.5 text-[9px] font-bold"
+                      style={{ borderColor: feat.accent, color: feat.accent }}
+                    >
+                      MOD-{feat.code}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+                      {feat.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      {feat.tagline}
+                    </p>
+                  </div>
+                </div>
+
                 <div
-                  className="h-full rounded-full bg-[var(--accent-bg)]"
-                  style={{ width: `${Math.min(Number(overallPct), 100)}%` }}
-                />
-                <span
-                  aria-hidden="true"
-                  className="absolute -top-1 left-3/4 h-3.5 w-px bg-[var(--text-secondary)]"
-                />
-              </div>
-              <div className="mt-2">
-                <StatusBadge
-                  status={Number(overallPct) >= 80 ? "safe" : Number(overallPct) >= 75 ? "watch" : "danger"}
-                  label={Number(overallPct) >= 75 ? "Above 75%" : "Below 75%"}
-                />
-              </div>
-            </div>
-            <div className="sm:border-l sm:border-[var(--border-subtle)] sm:pl-4">
-              <div className="text-xs text-[var(--text-secondary)]">Tracked subjects</div>
-              <div className="mt-1 font-display text-3xl font-medium tabular-nums">
-                {subjectRows.length}
-              </div>
-              <div className="mt-2 text-xs text-[var(--text-secondary)]">
-                {totalAttended} of {totalConducted} sessions
-              </div>
-            </div>
-            <div className="sm:border-l sm:border-[var(--border-subtle)] sm:pl-4">
-              <div className="text-xs text-[var(--text-secondary)]">Pending review</div>
-              <div className="mt-1 font-display text-3xl font-medium tabular-nums">
-                {pendingRows.length}
-              </div>
-              <div className="mt-2 text-xs text-[var(--text-secondary)]">
-                Suggested sessions to review
-              </div>
-            </div>
-          </div>
-        </Link>
-
-        <Link
-          href="/split"
-          className="glass-card flex flex-col justify-between rounded-2xl p-6 transition-colors duration-150 hover:bg-[var(--bg-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]"
-        >
-          <div className="flex items-start gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center text-[var(--text-secondary)]">
-              <Users className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="font-display text-lg font-medium">Campus Split</h2>
-              <p className="text-xs text-[var(--text-secondary)]">Group bills &amp; UPI links</p>
-            </div>
-          </div>
-          <div className="mt-6">
-            <div className="font-display text-3xl font-medium tabular-nums">{groupRows.length}</div>
-            <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              Active groups for outings, PG and festival bills · Minimal-transfer settlement
-            </p>
-          </div>
-        </Link>
-
-        <Link
-          href="/coach"
-          className="glass-card flex flex-col justify-between rounded-2xl p-6 transition-colors duration-150 hover:bg-[var(--bg-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]"
-        >
-          <div className="flex items-start gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center text-[var(--text-secondary)]">
-              <Wallet className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="font-display text-lg font-medium">Smart UPI Coach</h2>
-              <p className="text-xs text-[var(--text-secondary)]">
-                Manual entry, CSV import or SMS paste
-              </p>
-            </div>
-          </div>
-          <div className="mt-6">
-            <div className="text-xs text-[var(--text-secondary)]">Safe to spend today</div>
-            <div className="mt-1 font-display text-3xl font-medium tabular-nums text-[var(--accent-bg)]">
-              ₹{safePerDay.toLocaleString("en-IN")}
-            </div>
-            <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              ₹{spentTotal.toLocaleString("en-IN")} logged this month · No automatic bank access
-            </p>
-          </div>
-        </Link>
-
-        <Link
-          href="/career"
-          className="glass-card flex flex-col justify-between rounded-2xl p-6 transition-colors duration-150 hover:bg-[var(--bg-muted)]"
-        >
-          <div className="flex items-start gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center text-[var(--text-secondary)]">
-              <FileSearch className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="font-display text-lg font-medium">AI Career Lab</h2>
-              <p className="text-xs text-[var(--text-secondary)]">Resume tools and interview practice</p>
-            </div>
-          </div>
-          <div className="mt-6">
-            <div className="font-display text-lg font-medium">Keyword gap review</div>
-            <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              Source-grounded bullet rewrites · Five-question practice
-            </p>
-          </div>
-        </Link>
-
-        <Link
-          href="/internhub"
-          className="glass-card flex flex-col justify-between rounded-2xl p-6 transition-colors duration-150 hover:bg-[var(--bg-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-bg)]"
-        >
-          <div className="flex items-start gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center text-[var(--text-secondary)]">
-              <Briefcase className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="font-display text-lg font-medium">Verified InternHub</h2>
-              <p className="text-xs text-[var(--text-secondary)]">Zero-fee policy &amp; risk flags</p>
-            </div>
-          </div>
-          <div className="mt-6">
-            <div className="flex items-baseline gap-2">
-              <span className="font-display text-3xl font-medium tabular-nums">
-                {listingRows.length}
-              </span>
-              <span className="text-xs text-[var(--text-secondary)]">demo listings</span>
-            </div>
-            <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              {flaggedCount} flagged for scrutiny · Automated checks cannot guarantee safety
-            </p>
-          </div>
-        </Link>
+                  className="mt-5 inline-flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-wider"
+                  style={{ color: feat.accent }}
+                >
+                  <span>{feat.cta}</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </div>
+              </Link>
+            );
+          })}
+        </div>
       </section>
     </div>
   );

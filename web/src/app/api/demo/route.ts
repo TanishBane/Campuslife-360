@@ -7,6 +7,7 @@ import {
   toggleSimulatePresence,
   wipeAllDemoData,
 } from "@/db/repositories/demo.repo";
+import { apiErrorResponse, parseJsonBody } from "@/lib/api-response";
 
 const demoActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("seed") }),
@@ -16,26 +17,29 @@ const demoActionSchema = z.discriminatedUnion("action", [
 ]);
 
 export async function GET() {
-  const state = await getDemoState();
-  return NextResponse.json(state);
+  try {
+    const state = await getDemoState();
+    return NextResponse.json(state);
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const parsed = demoActionSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
-  }
+  try {
+    const data = await parseJsonBody(request, demoActionSchema);
 
-  const data = parsed.data;
-  if (data.action === "seed") {
-    return NextResponse.json(await reloadDemoSeed());
+    if (data.action === "seed") {
+      return NextResponse.json(await reloadDemoSeed());
+    }
+    if (data.action === "reset") {
+      return NextResponse.json(await wipeAllDemoData());
+    }
+    if (data.action === "advance_day") {
+      return NextResponse.json(await advanceDemoDay());
+    }
+    return NextResponse.json(await toggleSimulatePresence(data.enabled));
+  } catch (err) {
+    return apiErrorResponse(err);
   }
-  if (data.action === "reset") {
-    return NextResponse.json(await wipeAllDemoData());
-  }
-  if (data.action === "advance_day") {
-    return NextResponse.json(await advanceDemoDay());
-  }
-  return NextResponse.json(await toggleSimulatePresence(data.enabled));
 }

@@ -13,9 +13,18 @@ const MERCHANT_REGEX =
  */
 export function redactSmsSensitiveFields(rawSms: string): string {
   return rawSms
-    .replace(/\b(?:a\/c|acct?|account)\s*(?:no\.?|number)?\s*[:#-]?\s*[xX*\d]{3,}/gi, "A/c [REDACTED]")
-    .replace(/\b(?:card)\s*(?:ending|no\.?)?\s*[xX*\d]{3,}/gi, "Card [REDACTED]")
-    .replace(/\b(?:avl\.?\s*bal(?:ance)?|bal(?:ance)?)\s*(?:is|:)?\s*(?:rs\.?|inr|₹)?\s*[0-9,]+(?:\.[0-9]{1,2})?/gi, "Balance [REDACTED]")
+    .replace(
+      /\b(?:a\/c|acct?|account)\s*(?:no\.?|number|ending)?\s*[:#-]?\s*[xX*\d-]{3,}/gi,
+      "A/c [REDACTED]"
+    )
+    .replace(
+      /\b(?:debit\s+|credit\s+)?card\s*(?:ending|no\.?|number)?\s*[:#-]?\s*[xX*\d-]{3,}/gi,
+      "Card [REDACTED]"
+    )
+    .replace(
+      /\b(?:(?:available|avl\.?|closing)\s*bal(?:ance)?|bal(?:ance)?)\s*(?:is|:)?\s*(?:rs\.?|inr|₹)?\s*[0-9,]+(?:\.[0-9]{1,2})?/gi,
+      "Balance [REDACTED]"
+    )
     .trim();
 }
 
@@ -27,7 +36,8 @@ export function parseIndianBankSms(rawSms: string): ParsedSmsExpense | null {
   if (!Number.isFinite(amountInr) || amountInr <= 0) return null;
 
   const merchantMatch = rawSms.match(MERCHANT_REGEX);
-  const merchant = merchantMatch?.[1]?.trim() || "UPI Transfer";
+  const rawMerchant = merchantMatch?.[1]?.replace(/[,.\-]+$/, "").trim();
+  const merchant = rawMerchant || "UPI Transfer";
 
   const redacted = redactSmsSensitiveFields(rawSms);
   const summary = redacted.length > 90 ? `${redacted.slice(0, 87)}...` : redacted;

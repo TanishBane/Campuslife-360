@@ -67,10 +67,12 @@ def evaluate_listing_risk(
         flags.append("Unrealistic stipend or guaranteed-placement claim")
 
     # Lightweight text classifier signal
-    clf = _get_risk_classifier()
-    prob_suspicious = float(clf.predict_proba([description])[0][1])
-    if prob_suspicious >= 0.65 and not flags:
-        flags.append("Listing wording matches common suspicious-offer patterns (needs manual check)")
+    clean_desc = description.strip()
+    if clean_desc:
+        clf = _get_risk_classifier()
+        prob_suspicious = max(0.0, min(1.0, float(clf.predict_proba([clean_desc])[0][1])))
+        if prob_suspicious >= 0.65 and not flags:
+            flags.append("Listing wording matches common suspicious-offer patterns (needs manual check)")
 
     risk_level = "high" if len(flags) >= 2 or requires_fee else "low" if len(flags) == 1 else "none"
     return {

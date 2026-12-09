@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, lt } from "drizzle-orm";
 import { db, ensureDbReady } from "@/db";
 import {
   attendanceAuditLog,
@@ -10,6 +10,7 @@ import {
   timetableSlots,
 } from "@/db/schema.sqlite";
 import { seedDemoData } from "@/db/seed";
+import { NotFoundError, UnprocessableError } from "@/lib/api-response";
 import {
   aggregateSubjectAttendance,
   computeOverallAttendance,
@@ -59,6 +60,7 @@ export interface AttendanceDashboardData {
 export async function getAttendanceDashboard(): Promise<AttendanceDashboardData> {
   await ensureDbReady();
   await seedDemoData(false);
+  await db.delete(locationSignals).where(lt(locationSignals.expiresAt, new Date().toISOString()));
 
   const [settingsRow] = await db.select().from(studentSettings).where(eq(studentSettings.id, 1));
   const [locConsent] = await db
@@ -156,7 +158,8 @@ export async function reviewAttendanceEntry(
     .select()
     .from(attendanceEntries)
     .where(eq(attendanceEntries.id, entryId));
-  if (!existing) throw new Error("Attendance entry not found");
+  if (!existing) throw new NotFoundError("Attendance entry not found");
+  if (existing.status === newStatus) return;
 
   const nowIso = new Date().toISOString();
   await db
@@ -202,6 +205,7 @@ export async function createLocationOrManualSuggestions(params: {
   lng?: number;
 }): Promise<{ created: number; withinGeofence: boolean; distanceMeters?: number }> {
   await ensureDbReady();
+  await db.delete(locationSignals).where(lt(locationSignals.expiresAt, new Date().toISOString()));
   const [settingsRow] = await db.select().from(studentSettings).where(eq(studentSettings.id, 1));
   const [locConsent] = await db
     .select()
@@ -215,7 +219,12 @@ export async function createLocationOrManualSuggestions(params: {
     if (settingsRow?.simulateCampusPresence) {
       withinGeofence = true;
       distanceMeters = 0;
-    } else if (locConsent?.granted && params.lat !== undefined && params.lng !== undefined) {
+    } else if (!locConsent?.granted) {
+      throw new UnprocessableError(
+        "Location consent or campus presence simulation is required for geofence suggestions.",
+        "CONSENT_REQUIRED"
+      );
+    } else if (params.lat !== undefined && params.lng !== undefined) {
       const check = isWithinCampusGeofence(
         params.lat,
         params.lng,
@@ -226,7 +235,10 @@ export async function createLocationOrManualSuggestions(params: {
       withinGeofence = check.within;
       distanceMeters = check.distanceMeters;
     } else {
-      throw new Error("Location consent or campus presence simulation is required for geofence suggestions.");
+      throw new UnprocessableError(
+        "Current coordinates (lat, lng) are required when campus presence simulation is off.",
+        "COORDINATES_REQUIRED"
+      );
     }
 
     const now = new Date();
@@ -319,35 +331,37 @@ export async function saveConfirmedTimetable(
   const existingSubjects = await db.select().from(subjects);
   const byName = new Map(existingSubjects.map((s) => [s.name.toLowerCase().trim(), s.id]));
 
-  await db.delete(timetableSlots);
+  await db.transaction(async (tx) => {
+    await tx.delete(timetableSlots);
 
-  for (const item of draftSlots) {
-    let subjectId = byName.get(item.subjectName.toLowerCase().trim());
-    if (!subjectId) {
-      const [inserted] = await db
-        .insert(subjects)
-        .values({
-          code: item.subjectCode.toUpperCase(),
-          name: item.subjectName.trim(),
-          faculty: "Faculty",
-          initialConducted: 0,
-          initialAttended: 0,
-          isDemo: false,
-        })
-        .returning();
-      subjectId = inserted.id;
-      byName.set(item.subjectName.toLowerCase().trim(), subjectId);
+    for (const item of draftSlots) {
+      let subjectId = byName.get(item.subjectName.toLowerCase().trim());
+      if (!subjectId) {
+        const [inserted] = await tx
+          .insert(subjects)
+          .values({
+            code: item.subjectCode.toUpperCase(),
+            name: item.subjectName.trim(),
+            faculty: "Faculty",
+            initialConducted: 0,
+            initialAttended: 0,
+            isDemo: false,
+          })
+          .returning();
+        subjectId = inserted.id;
+        byName.set(item.subjectName.toLowerCase().trim(), subjectId);
+      }
+
+      await tx.insert(timetableSlots).values({
+        subjectId,
+        weekday: item.weekday,
+        startTime: item.startTime,
+        endTime: item.endTime,
+        room: item.room,
+        isDemo: false,
+      });
     }
-
-    await db.insert(timetableSlots).values({
-      subjectId,
-      weekday: item.weekday,
-      startTime: item.startTime,
-      endTime: item.endTime,
-      room: item.room,
-      isDemo: false,
-    });
-  }
+  });
 
   return getFullTimetable();
 }
@@ -391,13 +405,21 @@ export async function getAttendanceHistory() {
 
 export async function undoLastEntryChange(entryId: number): Promise<void> {
   await ensureDbReady();
+  const [entry] = await db
+    .select()
+    .from(attendanceEntries)
+    .where(eq(attendanceEntries.id, entryId));
+  if (!entry) throw new NotFoundError("Attendance entry not found");
+
   const logs = await db
     .select()
     .from(attendanceAuditLog)
     .where(eq(attendanceAuditLog.entryId, entryId))
     .orderBy(desc(attendanceAuditLog.id));
 
-  if (logs.length === 0) throw new Error("No audit history to undo");
+  if (logs.length === 0) {
+    throw new UnprocessableError("No audit history to undo", "NO_AUDIT_HISTORY");
+  }
   const latest = logs[0];
   await db
     .update(attendanceEntries)
@@ -412,8 +434,17 @@ export async function undoLastEntryChange(entryId: number): Promise<void> {
 
 export async function updateThreshold(threshold: number): Promise<void> {
   await ensureDbReady();
+  const safeThreshold = Math.max(50, Math.min(100, Math.round(threshold)));
+  const existing = await db.select().from(studentSettings).where(eq(studentSettings.id, 1));
+  if (existing.length === 0) {
+    await db.insert(studentSettings).values({
+      id: 1,
+      attendanceThreshold: safeThreshold,
+    });
+    return;
+  }
   await db
     .update(studentSettings)
-    .set({ attendanceThreshold: Math.max(50, Math.min(100, threshold)) })
+    .set({ attendanceThreshold: safeThreshold })
     .where(eq(studentSettings.id, 1));
 }

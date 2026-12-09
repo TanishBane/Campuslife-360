@@ -6,40 +6,46 @@ import {
   getSplitGroups,
   recordSettlement,
 } from "@/db/repositories/split.repo";
+import { apiErrorResponse, parseJsonBody } from "@/lib/api-response";
 
 export async function GET() {
-  return NextResponse.json({ groups: await getSplitGroups() });
+  try {
+    return NextResponse.json({ groups: await getSplitGroups() });
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }
 
 const splitActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("create_group"),
-    name: z.string().min(2),
+    name: z.string().trim().min(2).max(100),
     kind: z.enum(["outing", "pg", "fest"]),
     members: z
       .array(
         z.object({
-          name: z.string().min(1),
-          upiId: z.string().default(""),
+          name: z.string().trim().min(1).max(60),
+          upiId: z.string().trim().max(100).default(""),
           isCurrentUser: z.boolean().optional(),
         })
       )
-      .min(2),
+      .min(2)
+      .max(25),
   }),
   z.object({
     action: z.literal("add_expense"),
     groupId: z.number().int().positive(),
-    title: z.string().min(1),
+    title: z.string().trim().min(1).max(120),
     paidByMemberId: z.number().int().positive(),
-    amountInr: z.number().positive(),
+    amountInr: z.number().finite().positive().max(1_000_000),
     splitMode: z.enum(["equal", "itemized"]),
     memberIds: z.array(z.number().int().positive()).optional(),
     items: z
       .array(
         z.object({
           memberId: z.number().int().positive(),
-          itemLabel: z.string().default("Item"),
-          amountInr: z.number().nonnegative(),
+          itemLabel: z.string().trim().max(80).default("Item"),
+          amountInr: z.number().finite().nonnegative().max(1_000_000),
         })
       )
       .optional(),
@@ -49,25 +55,24 @@ const splitActionSchema = z.discriminatedUnion("action", [
     groupId: z.number().int().positive(),
     fromMemberId: z.number().int().positive(),
     toMemberId: z.number().int().positive(),
-    amountInr: z.number().positive(),
+    amountInr: z.number().finite().positive().max(1_000_000),
   }),
 ]);
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const parsed = splitActionSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
-  }
+  try {
+    const data = await parseJsonBody(request, splitActionSchema);
 
-  const data = parsed.data;
-  if (data.action === "create_group") {
-    await createSplitGroup(data);
-  } else if (data.action === "add_expense") {
-    await addSplitExpense(data);
-  } else {
-    await recordSettlement(data);
-  }
+    if (data.action === "create_group") {
+      await createSplitGroup(data);
+    } else if (data.action === "add_expense") {
+      await addSplitExpense(data);
+    } else {
+      await recordSettlement(data);
+    }
 
-  return NextResponse.json({ groups: await getSplitGroups() });
+    return NextResponse.json({ groups: await getSplitGroups() });
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }

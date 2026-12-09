@@ -4,22 +4,27 @@ import {
   getFullTimetable,
   saveConfirmedTimetable,
 } from "@/db/repositories/attendance.repo";
+import { apiErrorResponse, parseJsonBody } from "@/lib/api-response";
 import { ExtractedTimetableSlotSchema } from "@/lib/llm/schemas";
 
 export async function GET() {
-  return NextResponse.json({ slots: await getFullTimetable() });
+  try {
+    return NextResponse.json({ slots: await getFullTimetable() });
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }
 
 const saveSchema = z.object({
-  slots: z.array(ExtractedTimetableSlotSchema).min(1),
+  slots: z.array(ExtractedTimetableSlotSchema).min(1).max(60),
 });
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const parsed = saveSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+  try {
+    const data = await parseJsonBody(request, saveSchema);
+    const saved = await saveConfirmedTimetable(data.slots);
+    return NextResponse.json({ slots: saved });
+  } catch (err) {
+    return apiErrorResponse(err);
   }
-  const saved = await saveConfirmedTimetable(parsed.data.slots);
-  return NextResponse.json({ slots: saved });
 }

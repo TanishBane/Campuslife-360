@@ -1,25 +1,39 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
+  getInternHubListingById,
   getInternHubListings,
   reportInternshipListing,
 } from "@/db/repositories/internhub.repo";
+import { apiErrorResponse, BadRequestError, parseJsonBody } from "@/lib/api-response";
 
-export async function GET() {
-  return NextResponse.json(await getInternHubListings());
+export async function GET(request: NextRequest) {
+  try {
+    const idParam = request.nextUrl.searchParams.get("id");
+    if (idParam !== null) {
+      const parsedId = Number(idParam);
+      if (!Number.isInteger(parsedId) || parsedId <= 0) {
+        throw new BadRequestError("Invalid internship listing id.");
+      }
+      return NextResponse.json(await getInternHubListingById(parsedId));
+    }
+    return NextResponse.json(await getInternHubListings());
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }
 
 const reportSchema = z.object({
   listingId: z.number().int().positive(),
-  reason: z.string().min(3),
+  reason: z.string().trim().min(3).max(500),
 });
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const parsed = reportSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+  try {
+    const data = await parseJsonBody(request, reportSchema);
+    await reportInternshipListing(data.listingId, data.reason);
+    return NextResponse.json(await getInternHubListings());
+  } catch (err) {
+    return apiErrorResponse(err);
   }
-  await reportInternshipListing(parsed.data.listingId, parsed.data.reason);
-  return NextResponse.json(await getInternHubListings());
 }

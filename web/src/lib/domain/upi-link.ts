@@ -4,10 +4,11 @@ export function buildUpiDeepLink(params: {
   am: number;
   tn?: string;
 }): string {
+  const safeAmount = Number.isFinite(params.am) ? Math.max(0, params.am) : 0;
   const query = new URLSearchParams({
     pa: params.pa.trim() || "campus.demo@upi",
-    pn: params.pn.trim(),
-    am: params.am.toFixed(2),
+    pn: params.pn.trim() || "Campus Member",
+    am: safeAmount.toFixed(2),
     cu: "INR",
     tn: (params.tn ?? "CampusLife 360 Split").slice(0, 60),
   });
